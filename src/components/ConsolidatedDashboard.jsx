@@ -1,10 +1,10 @@
 import React, { useState } from 'react'
-import { 
-  Plus, 
-  Folder, 
-  DollarSign, 
-  Clock, 
-  AlertTriangle, 
+import {
+  Plus,
+  Folder,
+  DollarSign,
+  Clock,
+  AlertTriangle,
   CheckCircle,
   Briefcase,
   TrendingUp,
@@ -12,6 +12,15 @@ import {
   PlusCircle,
   ArrowRight
 } from 'lucide-react'
+
+const formatDateToBR = (dateStr) => {
+  if (!dateStr) return 'A definir'
+  const parts = dateStr.split('-')
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`
+  }
+  return dateStr
+}
 
 export function ConsolidatedDashboard({ projects, onSelectProject, onCreateProject }) {
   const [showNewModal, setShowNewModal] = useState(false)
@@ -29,7 +38,7 @@ export function ConsolidatedDashboard({ projects, onSelectProject, onCreateProje
 
   // Calculate global metrics
   const totalProjects = projects.length
-  
+
   const totalHours = projects.reduce((sum, p) => {
     return sum + (p.tasks?.reduce((tSum, t) => tSum + t.hours, 0) || 0)
   }, 0)
@@ -52,6 +61,7 @@ export function ConsolidatedDashboard({ projects, onSelectProject, onCreateProje
     e.preventDefault()
     if (!newProj.title.trim() || !newProj.companyName.trim()) return
 
+    //Datas do projetos
     const created = {
       id: 'proj_' + Date.now(),
       title: newProj.title,
@@ -63,6 +73,17 @@ export function ConsolidatedDashboard({ projects, onSelectProject, onCreateProje
       planningEndDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       devStartDate: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       devEndDate: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      goLiveDate: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      hmlPublishDate: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      hmlTestStartDate: new Date(Date.now() + 16 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      hmlSimulationDate: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      assistedStart: new Date(Date.now() + 22 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      assistedDuration: 10,
+      assistedEnd: new Date(Date.now() + 32 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      actualDevEndDate: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      actualHoursSpent: 0,
+      bugs: [],
+      lessonsLearned: '',
       revisions: [
         { id: 'rev_' + Date.now(), description: 'Emissão inicial', author: 'Usuário', reviewer: 'A definir', date: today }
       ],
@@ -143,11 +164,10 @@ export function ConsolidatedDashboard({ projects, onSelectProject, onCreateProje
           <span className="text-[9px] text-slate-400 mt-1 block">Cálculo de Horas × Valor Hora</span>
         </div>
 
-        <div className={`border rounded-2xl p-5 relative overflow-hidden group shadow-lg transition-all ${
-          delayedProjectsCount > 0 
-            ? 'bg-rose-500/5 border-rose-500/20' 
+        <div className={`border rounded-2xl p-5 relative overflow-hidden group shadow-lg transition-all ${delayedProjectsCount > 0
+            ? 'bg-rose-500/5 border-rose-500/20'
             : 'bg-slate-950 border-slate-800'
-        }`}>
+          }`}>
           <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
             <AlertTriangle className="w-20 h-20 text-white" />
           </div>
@@ -162,7 +182,7 @@ export function ConsolidatedDashboard({ projects, onSelectProject, onCreateProje
       {/* Projects Grid */}
       <div className="space-y-4">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Portfólio de Projetos</h3>
-        
+
         {projects.length === 0 ? (
           <div className="bg-slate-955 border border-slate-850 p-16 rounded-2xl text-center text-slate-500 space-y-4">
             <Folder className="w-12 h-12 stroke-current mx-auto text-slate-700 animate-bounce" />
@@ -183,7 +203,7 @@ export function ConsolidatedDashboard({ projects, onSelectProject, onCreateProje
               const completedTasks = p.tasks?.filter(t => t.completed).length || 0
               const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0
               const pCost = (p.tasks?.reduce((sum, t) => sum + t.hours, 0) || 0) * p.hourValue
-              
+
               // Verify delay status
               const hasDelay = p.sprintsConfig?.some(s => {
                 const isPast = s.endDate < today
@@ -191,17 +211,16 @@ export function ConsolidatedDashboard({ projects, onSelectProject, onCreateProje
                 return isPast && hasUnfinishedTasks && s.status !== 'concluida'
               })
 
-              const maxSprint = p.sprintsConfig && p.sprintsConfig.length > 0 
-                ? Math.max(...p.sprintsConfig.map(s => s.sprintNumber)) 
+              const maxSprint = p.sprintsConfig && p.sprintsConfig.length > 0
+                ? Math.max(...p.sprintsConfig.map(s => s.sprintNumber))
                 : 1
 
               return (
-                <div 
+                <div
                   key={p.id}
                   onClick={() => onSelectProject(p.id)}
-                  className={`bg-slate-950/80 border rounded-2xl p-5 hover:bg-slate-950 transition-all duration-200 cursor-pointer text-left flex flex-col justify-between group gap-4 relative ${
-                    hasDelay ? 'border-rose-500/20 hover:border-rose-500/40' : 'border-slate-800 hover:border-slate-700'
-                  }`}
+                  className={`bg-slate-950/80 border rounded-2xl p-5 hover:bg-slate-950 transition-all duration-200 cursor-pointer text-left flex flex-col justify-between group gap-4 relative ${hasDelay ? 'border-rose-500/20 hover:border-rose-500/40' : 'border-slate-800 hover:border-slate-700'
+                    }`}
                 >
                   <div className="space-y-3">
                     {/* Upper row */}
@@ -215,17 +234,42 @@ export function ConsolidatedDashboard({ projects, onSelectProject, onCreateProje
                         </h4>
                         <span className="text-[11px] text-slate-400 mt-1 block">{p.companyName}</span>
                       </div>
-                      
-                      {hasDelay ? (
-                        <span className="px-2 py-0.5 rounded text-[8px] font-extrabold uppercase bg-rose-500/10 text-rose-400 border border-rose-500/20 animate-pulse flex items-center gap-0.5">
-                          <AlertTriangle className="w-2.5 h-2.5" />
-                          Atraso
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded text-[8px] font-extrabold uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          No Prazo
-                        </span>
-                      )}
+
+                      <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
+                        {hasDelay ? (
+                          <span className="px-2 py-0.5 rounded text-[8px] font-extrabold uppercase bg-rose-500/10 text-rose-400 border border-rose-500/20 animate-pulse flex items-center gap-0.5">
+                            <AlertTriangle className="w-2.5 h-2.5" />
+                            Atraso
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded text-[8px] font-extrabold uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            No Prazo
+                          </span>
+                        )}
+
+                        {(() => {
+                          let label = 'Concepção'
+                          let color = 'bg-slate-900 border-slate-800 text-slate-500'
+                          if (progress > 0 && progress < 100) {
+                            label = 'Dev'
+                            color = 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                          } else if (progress === 100 && today < p.goLiveDate) {
+                            label = 'Homologação (HML)'
+                            color = 'bg-purple-500/10 text-purple-400 border-purple-500/20'
+                          } else if (today >= p.goLiveDate && today <= (p.assistedEnd || today)) {
+                            label = 'Op. Assistida'
+                            color = 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                          } else if (today > (p.assistedEnd || today)) {
+                            label = 'Concluído'
+                            color = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                          }
+                          return (
+                            <span className={`px-2 py-0.5 rounded text-[8px] font-extrabold uppercase border ${color}`}>
+                              {label}
+                            </span>
+                          )
+                        })()}
+                      </div>
                     </div>
 
                     {/* Cost and Sprint metrics */}
@@ -247,6 +291,36 @@ export function ConsolidatedDashboard({ projects, onSelectProject, onCreateProje
                         <span className="text-xs font-bold text-slate-200">Sprint {maxSprint}</span>
                       </div>
                     </div>
+
+                    {/* Dynamic Dates Timeline depending on Phase */}
+                    {(() => {
+                      let phase = 'concepcao'
+                      if (progress > 0 && progress < 100) phase = 'dev'
+                      else if (progress === 100 && today < p.goLiveDate) phase = 'hml'
+                      else if (today >= p.goLiveDate && today <= (p.assistedEnd || today)) phase = 'assistida'
+                      else if (today > (p.assistedEnd || today)) phase = 'concluido'
+
+                      return (
+                        <div className="text-[9px] font-mono text-slate-500 bg-slate-900/35 border border-slate-900 p-2.5 rounded-xl flex justify-between gap-2 mt-1">
+                          {phase === 'concepcao' || phase === 'dev' ? (
+                            <>
+                              <span>🏁 Dev Fim: <b className="text-slate-300">{formatDateToBR(p.devEndDate)}</b></span>
+                              <span>🚀 Go Live: <b className="text-amber-400">{formatDateToBR(p.goLiveDate)}</b></span>
+                            </>
+                          ) : phase === 'hml' ? (
+                            <>
+                              <span>🧪 Testes HML: <b className="text-purple-400">{formatDateToBR(p.hmlTestStartDate)}</b></span>
+                              <span>🎭 Simulação: <b className="text-slate-300">{formatDateToBR(p.hmlSimulationDate)}</b></span>
+                            </>
+                          ) : (
+                            <>
+                              <span>🛡️ Op. Assistida: <b className="text-amber-400">{formatDateToBR(p.assistedStart)}</b></span>
+                              <span>🏁 Fim: <b className="text-slate-300">{formatDateToBR(p.assistedEnd)}</b></span>
+                            </>
+                          )}
+                        </div>
+                      )
+                    })()}
                   </div>
 
                   {/* Progress indicator */}
@@ -258,10 +332,9 @@ export function ConsolidatedDashboard({ projects, onSelectProject, onCreateProje
                       </span>
                     </div>
                     <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden">
-                      <div 
-                        className={`h-full transition-all duration-300 ${
-                          progress === 100 ? 'bg-emerald-500' : hasDelay ? 'bg-rose-500' : 'bg-amber-500'
-                        }`}
+                      <div
+                        className={`h-full transition-all duration-300 ${progress === 100 ? 'bg-emerald-500' : hasDelay ? 'bg-rose-500' : 'bg-amber-500'
+                          }`}
                         style={{ width: `${progress}%` }}
                       />
                     </div>
@@ -288,7 +361,7 @@ export function ConsolidatedDashboard({ projects, onSelectProject, onCreateProje
                 <h3 className="text-base font-extrabold text-white">Criar Novo Projeto</h3>
                 <p className="text-xs text-slate-500 mt-0.5">Cadastre os dados de cabeçalho iniciais do projeto.</p>
               </div>
-              <button 
+              <button
                 onClick={() => setShowNewModal(false)}
                 className="text-slate-400 hover:text-white font-bold"
               >

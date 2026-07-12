@@ -5,6 +5,7 @@ import { ConsolidatedDashboard } from './components/ConsolidatedDashboard'
 import { ProjectWizard } from './components/ProjectWizard'
 import { ProjectDashboard } from './components/ProjectDashboard'
 import { SpecDocumentView } from './components/SpecDocumentView'
+import { AssistedOperationPanel } from './components/AssistedOperationPanel'
 import { Toast } from './components/Toast'
 
 export default function App() {
@@ -177,6 +178,12 @@ export default function App() {
               )}
               {currentTab === 'document' && (
                 <SpecDocumentView project={activeProject} />
+              )}
+              {currentTab === 'assisted' && (
+                <AssistedOperationPanel 
+                  project={activeProject} 
+                  onSaveProject={handleSaveProject} 
+                />
               )}
             </div>
           </div>

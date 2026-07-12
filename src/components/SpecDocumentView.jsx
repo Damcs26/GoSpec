@@ -11,6 +11,15 @@ import {
   AlertCircle
 } from 'lucide-react'
 
+const formatDateToBR = (dateStr) => {
+  if (!dateStr) return 'A definir'
+  const parts = dateStr.split('-')
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`
+  }
+  return dateStr
+}
+
 export function SpecDocumentView({ project }) {
   const [copied, setCopied] = useState(false)
 
@@ -153,7 +162,7 @@ ${tasks.map(t => {
           </div>
           <div className="text-right text-[10px] space-y-0.5 text-slate-400 font-mono">
             <p><b>Nº Projeto:</b> {project.projectNumber || 'A definir'}</p>
-            <p><b>Data:</b> {project.requestDate}</p>
+            <p><b>Data:</b> {formatDateToBR(project.requestDate)}</p>
           </div>
         </div>
 
@@ -197,7 +206,7 @@ ${tasks.map(t => {
                   <td className="p-2 border border-slate-850 font-medium text-white">{r.description}</td>
                   <td className="p-2 border border-slate-850">{r.author}</td>
                   <td className="p-2 border border-slate-850">{r.reviewer}</td>
-                  <td className="p-2 border border-slate-850 font-mono">{r.date}</td>
+                  <td className="p-2 border border-slate-850 font-mono">{formatDateToBR(r.date)}</td>
                 </tr>
               ))}
             </tbody>
@@ -222,19 +231,19 @@ ${tasks.map(t => {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-950/40 border border-slate-850 p-4 rounded-xl">
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono">Início do Planejamento</span>
-              <span className="font-bold text-white block mt-0.5">{project.planningStartDate || project.requestDate || 'A definir'}</span>
+              <span className="font-bold text-white block mt-0.5">{formatDateToBR(project.planningStartDate || project.requestDate)}</span>
             </div>
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono">Término do Planejamento</span>
-              <span className="font-bold text-white block mt-0.5">{project.planningEndDate || 'A definir'}</span>
+              <span className="font-bold text-white block mt-0.5">{formatDateToBR(project.planningEndDate)}</span>
             </div>
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono">Início do Desenvolvimento</span>
-              <span className="font-bold text-white block mt-0.5">{project.devStartDate || 'A definir'}</span>
+              <span className="font-bold text-white block mt-0.5">{formatDateToBR(project.devStartDate)}</span>
             </div>
             <div>
               <span className="text-[9px] text-slate-500 block uppercase font-mono">Término do Desenvolvimento</span>
-              <span className="font-bold text-white block mt-0.5">{project.devEndDate || 'A definir'}</span>
+              <span className="font-bold text-white block mt-0.5">{formatDateToBR(project.devEndDate)}</span>
             </div>
           </div>
         </div>

@@ -44,34 +44,32 @@ Para facilitar a manutenção e garantir que o projeto seja portátil e de fáci
 Esta pasta contém as views e os componentes reativos de controle visual e lógico:
 
 * **[src/components/ConsolidatedDashboard.jsx](./src/components/ConsolidatedDashboard.jsx)**: Painel Consolidador do Portfólio de Projetos.
-  * **O que faz:** Exibe a visão executiva macro com KPIs agregados (custo total previsto de todos os projetos, total de horas estimadas, total de projetos ativos e número de projetos com atraso crítico). Contém a tabela de atalhos rápidos e o modal de criação de projetos.
+  * **O que faz:** Exibe a visão executiva macro com KPIs agregados (custos previstos, esforço planejado, projetos ativos e contagem de atrasos). Renderiza o portfólio de projetos em cards dinâmicos que adaptam seu status e datas críticas conforme a fase atual do projeto (Concepção, Dev, Homologação HML, Operação Assistida, Concluído).
   * **Guia de Manutenção:** Para adicionar novos indicadores financeiros globais (ex: margem de lucro), implemente as queries de agregação nesta classe usando funções de redução (`reduce()`) no array de projetos.
 * **[src/components/ProjectDashboard.jsx](./src/components/ProjectDashboard.jsx)**: Dashboard do Projeto Selecionado.
-  * **O que faz:** Exibe o Kanban reativo de tarefas, o cronograma visual em Gantt, o histórico de revisões técnicas e o validador de sobrecarga/atrasos.
-  * **Guia de Manutenção:** Se precisar alterar as colunas do Kanban (To Do, Doing, Done), modifique as condicionais de mapeamento de status e de arrastar/soltar nesta view.
-* **[src/components/ProjectWizard.jsx](./src/components/ProjectWizard.jsx)**: Assistente Guiado de Especificações (Formulário).
-  * **O que faz:** Conduz o usuário pelas etapas de preenchimento (Passo 1: Cabeçalho, Aprovadores e Histórico de Revisões; Passo 2: Diagnóstico AS-IS / TO-BE; Passo 3: Perguntas de Risco Inteligentes; Passo 4: Dimensionamento do Backlog). Gera automaticamente tarefas sugeridas e faz a otimização matemática das sprints com base no time.
-  * **Guia de Manutenção:** Se novas perguntas automáticas precisarem ser acionadas, edite as regras internas da função `analyzeAndGenerateQuestions()`.
+  * **O que faz:** Exibe o Kanban reativo de tarefas, o cronograma visual em Gantt de sprints, e o validador de sobrecarga/atrasos.
+  * **Guia de Manutenção:** Se precisar alterar as colunas do Kanban, modifique as condicionais de mapeamento de status e de arrastar/soltar nesta view.
+* **[src/components/ProjectWizard.jsx](./src/components/ProjectWizard.jsx)**: Assistente Guiado de Especificações (Formulário de 4 Passos).
+  * **O que faz:** Conduz o usuário pelas etapas de preenchimento (Passo 1: Cabeçalho e Histórico; Passo 2: Cenários AS-IS/TO-BE com 6 perguntas guiadas e regras de negócio; Passo 3: Perguntas Inteligentes de Mitigação de Riscos com integração opcional à API do Gemini; Passo 4: Kanban/PERT para dimensionamento de backlog e otimização matemática de sprints).
+  * **Guia de Manutenção:** Se novas sugestões de tarefas ou faixas de esforço precisarem ser acionadas, edite as regras internas da função `handleSuggestEstimate()`.
 * **[src/components/SpecDocumentView.jsx](./src/components/SpecDocumentView.jsx)**: Gerador do Documento Técnico da Especificação.
-  * **O que faz:** Compila as informações cadastradas em uma folha estruturada com suporte à impressão formatada (CSS Print) e exportação em código limpo Markdown.
+  * **O que faz:** Compila as informações cadastradas em uma folha estruturada com suporte à impressão formatada (CSS Print) e exportação em código limpo Markdown. Exibe todas as datas formatadas no padrão brasileiro `DD/MM/AAAA`.
   * **Guia de Manutenção:** Se a gerência solicitar uma nova seção formal no documento de entrega, inclua-a no modelo de concatenação textual desta view.
-* **[src/components/SimulatorMockup.jsx](./src/components/SimulatorMockup.jsx)**: Protótipo Sandbox do cliente final e Ordem de Execução para Devs.
-  * **O que faz:** Contém um `iframe` que carrega dinamicamente a simulação da tela final do projeto (Kicker de acessos, medições físicas FVS ou gráficos/Excel) e expõe a aba contendo a ordem técnica de tarefas que os desenvolvedores devem seguir.
-  * **Guia de Manutenção:** Se quiser criar uma nova tela de simulação para um novo escopo, inclua o template HTML correspondente dentro da função `generateHTMLCode()`.
-* **[src/components/Header.jsx](./src/components/Header.jsx)**: Barra de navegação e menu superior. Permite trocar de projeto ativo a qualquer momento e gerenciar as abas.
+* **[src/components/AssistedOperationPanel.jsx](./src/components/AssistedOperationPanel.jsx)**: Painel de Homologação HML, Operação Assistida e Fechamento.
+  * **O que faz:** Permite o controle de datas de homologação (HML) e pós Go-Live (Operação Assistida). Contém uma planilha dinâmica baseada em CSS Grid (idêntica ao histórico de revisões) para registro de bugs filtrados por ambiente (HML vs. PRD). Apresenta métricas automáticas de assertividade de prazo (desvio em dias) e de esforço (PERT vs. real executado), além de consolidar as lições aprendidas.
+  * **Guia de Manutenção:** Para adicionar novas colunas de metadados de bugs (ex: responsável pela correção), altere a grid de cabeçalho e de linha neste componente.
+* **[src/components/Header.jsx](./src/components/Header.jsx)**: Barra de navegação e menu superior. Permite trocar de projeto ativo e gerenciar as abas de trabalho (`Dashboard`, `Especificar Requisitos`, `Plano de Engenharia`, `Operação Assistida & HML`), além de conter o modal de configurações da chave API do Gemini.
 * **[src/components/Toast.jsx](./src/components/Toast.jsx)**: Sistema leve e reativo de alertas/notificações no canto inferior do app.
 
-#### 🗂️ Arquivos Legados / Limpos (Legados do Sistema de Incidentes anterior):
-* **`AgileSpecsPanel.jsx`**, **`DiagramContainer.jsx`**, **`IncidentForm.jsx`**, **`NodeDetails.jsx`**, **`ProjectMockup.jsx`**, **`SidebarLeft.jsx`**: Arquivos limpos ou legados mantidos apenas para evitar quebras de importação de diretórios históricos. Podem ser desconsiderados em novas manutenções.
+#### 🗂️ Arquivos Desativados / Seguros para Exclusão:
+* **`AgileSpecsPanel.jsx`**, **`DiagramContainer.jsx`**, **`IncidentForm.jsx`**, **`NodeDetails.jsx`**, **`ProjectMockup.jsx`**, **`SidebarLeft.jsx`**, **`SimulatorMockup.jsx`**: Componentes obsoletos esvaziados e inativos que podem ser deletados manualmente a qualquer momento, pois não possuem dependências ou imports no projeto.
 
 ---
 
 ### 💾 3. Pasta de Dados (`src/data/`)
 
 * **[src/data/projectData.js](./src/data/projectData.js)**: Configuração de Projetos Iniciais.
-  * **O que faz:** Define a base de dados em formato JSON que será gravada no LocalStorage na primeira execução do sistema. Contém o projeto de "Prevenção de Dupla Medição (FVS)" e o "Módulo de Relatórios de Engenharia".
-  * **Guia de Manutenção:** Se quiser adicionar mais projetos de teste padrão, insira os novos objetos seguindo o esquema de campos deste arquivo.
-* **`flowData.js`**, **`specData.js`**: Legados estruturais do módulo antigo de mapeamento de fluxos.
+  * **O que faz:** Define a base de dados em formato JSON que será gravada no LocalStorage na primeira execução do sistema. Contém o projeto de "Prevenção de Dupla Medição (FVS)" e* **`flowData.js`**, **`specData.js`**: Legados estruturais do módulo antigo de mapeamento de fluxos e especificações simplificadas. Não estão importados no código ativo e podem ser excluídos com segurança.
 
 ---
 
@@ -121,13 +119,13 @@ As estimativas de esforço de cada tarefa são calculadas usando a técnica **PE
 
 ---
 
-## 🎨 Simulador de Telas & Regras de Auto-Detecção
+## 🧪 Ciclo de Vida do Projeto & Acompanhamento Pós Go-Live
 
-O arquivo **`SimulatorMockup.jsx`** detecta dinamicamente a natureza do projeto ativo e altera o protótipo exibido no `iframe`:
-* **Bypass de Acessos (Kicker):** Se o título ou escopo do projeto contiver termos como `kicker`, `acesso`, `segurança` ou `bypass`, o sistema ativa o simulador de solicitações de liberação rápida com formulário de justificativa e workflow de aprovadores.
-* **Portal de Obras (Medição):** Se o projeto contiver termos como `medição`, `obra` ou `dupla`, exibe a grid de apartamentos físicos integrada com a validação anti-duplicidade legado/moderna.
-* **Dashboard Analítico:** Se o projeto contiver termos como `relatório` ou `dashboard`, exibe gráficos e o botão exportador para Excel.
-* **Configuração Customizada:** Os ajustes dinâmicos do protótipo são persistidos em `project.prototypeConfig`. Se o desenvolvedor alterar as opções na barra de ajustes lateral do simulador, o sistema ativa a flag `userOverridden: true` para respeitar as preferências manuais do usuário.
+O sistema gerencia todo o ciclo de vida do projeto de ponta a ponta:
+1. **Especificação (Wizard de 4 Passos):** Concepção e refinamento de requisitos.
+2. **Desenvolvimento (Kanban & Sprints):** Acompanhamento do progresso das tarefas e do cronograma.
+3. **Homologação HML (🧪 Testes HML):** Publicação em ambiente de homologação, testes de usuários, simulações e planilha de bugs HML.
+4. **Produção (🚀 Operação Assistida PRD):** Garantia técnica pós Go-Live por período de dias personalizável, planilha de bugs de produção, métricas de assertividade (PERT planejado vs. real executado), atraso de datas reais e fechamento de lições aprendidas.
 
 ---
 

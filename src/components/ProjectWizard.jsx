@@ -15,6 +15,15 @@ import {
   HelpCircle as QuestionIcon
 } from 'lucide-react'
 
+const formatDateToBR = (dateStr) => {
+  if (!dateStr) return 'A definir'
+  const parts = dateStr.split('-')
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`
+  }
+  return dateStr
+}
+
 export function ProjectWizard({ project, onSaveProject }) {
   const [step, setStep] = useState(1)
   const [formData, setFormData] = useState({ ...project })
@@ -786,7 +795,7 @@ Retorne estritamente um array JSON contendo 3 objetos, no formato abaixo (não r
                         <span className="col-span-4 text-white font-medium truncate">{rev.description}</span>
                         <span className="col-span-3 truncate text-slate-400">{rev.author}</span>
                         <span className="col-span-3 truncate text-slate-400">{rev.reviewer}</span>
-                        <span className="col-span-1.5 font-mono">{rev.date}</span>
+                        <span className="col-span-1.5 font-mono">{formatDateToBR(rev.date)}</span>
                         <span className="col-span-0.5 text-right">
                           <button
                             onClick={() => handleRemoveRevision(rev.id)}

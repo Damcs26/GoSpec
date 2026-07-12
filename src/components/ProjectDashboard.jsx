@@ -11,6 +11,15 @@ import {
   Cpu
 } from 'lucide-react'
 
+const formatDateToBR = (dateStr) => {
+  if (!dateStr) return 'A definir'
+  const parts = dateStr.split('-')
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`
+  }
+  return dateStr
+}
+
 export function ProjectDashboard({ project, onSaveProject }) {
   const today = new Date().toISOString().split('T')[0]
 
@@ -115,7 +124,7 @@ export function ProjectDashboard({ project, onSaveProject }) {
             <div className="text-[11px] text-rose-300/80 mt-1 space-y-1">
               {delayedSprints.map(s => (
                 <p key={s.sprintNumber}>
-                  · A **Sprint {s.sprintNumber}** expirou em **{s.endDate}** e ainda contém **{s.totalTasks - s.completedTasks}** tarefas pendentes de conclusão.
+                  · A **Sprint {s.sprintNumber}** expirou em **{formatDateToBR(s.endDate)}** e ainda contém **{s.totalTasks - s.completedTasks}** tarefas pendentes de conclusão.
                 </p>
               ))}
             </div>
@@ -162,7 +171,7 @@ export function ProjectDashboard({ project, onSaveProject }) {
             Cronograma Macro do Projeto
           </h3>
           <span className="text-[10px] text-slate-500 font-mono">
-            Hoje: <b className="text-white">{today}</b>
+            Hoje: <b className="text-white">{formatDateToBR(today)}</b>
           </span>
         </div>
 
@@ -173,7 +182,7 @@ export function ProjectDashboard({ project, onSaveProject }) {
               <div>
                 <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Fase 1: Planejamento</span>
                 <span className="text-xs font-semibold text-slate-300 font-mono mt-1 block">
-                  {planStart} a {planEnd}
+                  {formatDateToBR(planStart)} a {formatDateToBR(planEnd)}
                 </span>
               </div>
               <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${planStatus.color}`}>
@@ -204,7 +213,7 @@ export function ProjectDashboard({ project, onSaveProject }) {
               <div>
                 <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Fase 2: Desenvolvimento</span>
                 <span className="text-xs font-semibold text-slate-300 font-mono mt-1 block">
-                  {devStart} a {devEnd}
+                  {formatDateToBR(devStart)} a {formatDateToBR(devEnd)}
                 </span>
               </div>
               <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${devStatus.color}`}>
