@@ -40,7 +40,7 @@ export function Header({
           <div>
             <div className="flex items-center gap-2">
               <span className="px-2 py-0.5 text-[9px] font-bold rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 uppercase tracking-wider font-mono">
-                Agile Spec Board
+                Go Spec Board
               </span>
               <span className="text-slate-500 text-[10px]">v3.0</span>
             </div>

@@ -862,27 +862,28 @@ Retorne estritamente um array JSON contendo 3 objetos, no formato abaixo (não r
                 <BookOpen className="w-3.5 h-3.5 text-amber-500" />
                 Cenário Atual (AS IS) - Processo no Setor
               </h5>
-
+              {/* Perguntas */}
               <div className="space-y-1">
                 <label className="block text-slate-400 font-medium text-[10px]">
-                  1.1 Quantas pessoas em média estão envolvidas no atual processo?
+                  1.1 Quais são as pessoas/setores envolvidas no atual processo?
                 </label>
                 <input
                   type="text"
                   value={currentScenarioQ1}
                   onChange={(e) => handleAsIsChange(e.target.value, currentScenarioQ2, currentScenarioQ3)}
-                  placeholder="Ex: 3 engenheiros de campo e 1 assistente administrativo"
+                  placeholder="Ex: 3 engenheiros e setor de qualidade"
                   className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs"
                 />
               </div>
 
               <div className="space-y-1">
                 <label className="block text-slate-400 font-medium text-[10px]">
-                  1.2 Como funciona o fluxo atualmente? Onde a necessidade se inicia?
+                  1.2 Como funciona o fluxo atual passo a passo?
                 </label>
                 <textarea
                   value={currentScenarioQ2}
                   onChange={(e) => handleAsIsChange(currentScenarioQ1, e.target.value, currentScenarioQ3)}
+                  //Acho que esse placeholder podia ser númerado? tem que ser um campo que ajude o usuário a escrever melhor
                   placeholder="Ex: A necessidade inicia no encarregado na obra, que preenche uma ficha física de verificação..."
                   rows={2}
                   className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
@@ -900,7 +901,8 @@ Retorne estritamente um array JSON contendo 3 objetos, no formato abaixo (não r
                   rows={2}
                   className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
                 />
-              </div>
+              </div> 
+
             </div>
 
             {/* Solução Proposta (TO BE) */}
@@ -910,41 +912,28 @@ Retorne estritamente um array JSON contendo 3 objetos, no formato abaixo (não r
                 Solução Proposta (TO BE) - Fluxo Desejado
               </h5>
 
-              <div className="space-y-1">
+             <div className="space-y-1">
                 <label className="block text-slate-400 font-medium text-[10px]">
-                  2.1 O que deseja que seja facilitado com o projeto?
+                  2.1 Qual é a facilidade ou automação esperada TO BE?
                 </label>
                 <textarea
-                  value={toBeQ1}
-                  onChange={(e) => handleToBeChange(e.target.value, toBeQ2, toBeQ3)}
-                  placeholder="Ex: Automatizar o bloqueio visual de unidades na tela, evitando aprovação em duplicidade..."
-                  rows={2}
+                  value={currentScenarioQ3}
+                  onChange={(e) => handleAsIsChange(currentScenarioQ1, currentScenarioQ2, e.target.value)}
+                  placeholder="Ex: Trava de regra automática, não ser mais necessário travar manualmente."
+                  rows={3}
                   className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
                 />
               </div>
 
               <div className="space-y-1">
                 <label className="block text-slate-400 font-medium text-[10px]">
-                  2.2 O que espera após o desenvolvimento?
+                  2.2 Qual seria o fluxo ideal passo a passo?
                 </label>
                 <textarea
-                  value={toBeQ2}
-                  onChange={(e) => handleToBeChange(toBeQ1, e.target.value, toBeQ3)}
-                  placeholder="Ex: Redução a zero nos pagamentos duplicados e integração de base de dados híbrida."
-                  rows={2}
-                  className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-slate-400 font-medium text-[10px]">
-                  2.3 Qual seria o fluxo IDEAL?
-                </label>
-                <textarea
-                  value={toBeQ3}
-                  onChange={(e) => handleToBeChange(toBeQ1, toBeQ2, e.target.value)}
-                  placeholder="Ex: O engenheiro seleciona o apartamento; se medido no antigo, o sistema risca a unidade e impede nova seleção."
-                  rows={2}
+                  value={currentScenarioQ3}
+                  onChange={(e) => handleAsIsChange(currentScenarioQ1, currentScenarioQ2, e.target.value)}
+                  placeholder="Desenhar o caminho feliz ideial que aplicação deve guiar."
+                  rows={3}
                   className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
                 />
               </div>
