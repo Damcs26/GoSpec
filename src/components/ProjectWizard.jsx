@@ -39,7 +39,9 @@ export function ProjectWizard({ project, onSaveProject }) {
   const [currentScenarioQ3, setCurrentScenarioQ3] = useState('')
   const [toBeQ1, setToBeQ1] = useState('')
   const [toBeQ2, setToBeQ2] = useState('')
-  const [toBeQ3, setToBeQ3] = useState('')
+  const [rulesQ1, setRulesQ1] = useState('')
+  const [rulesQ2, setRulesQ2] = useState('')
+  const [rulesQ3, setRulesQ3] = useState('')
 
   // Sync API Key state immediately when changed in settings
   useEffect(() => {
@@ -70,21 +72,105 @@ export function ProjectWizard({ project, onSaveProject }) {
     sprint: '1'
   })
 
-  const parseCombinedField = (text) => {
+  const parseAsIsField = (text) => {
     if (!text) return ['', '', '']
     const lines = text.split('\n')
     let q1 = '', q2 = '', q3 = ''
+    let hasSpecificMatch = false
     lines.forEach(line => {
-      if (line.startsWith('1. ')) {
-        q1 = line.substring(3).replace(/^(Pessoas envolvidas:|Facilidades esperadas:|O que deseja que seja facilitado com o projeto\?)\s*/, '')
-      } else if (line.startsWith('2. ')) {
-        q2 = line.substring(3).replace(/^(Fluxo atual:|Expectativa pós-dev:|O que espera após o desenvolvimento\?)\s*/, '')
-      } else if (line.startsWith('3. ')) {
-        q3 = line.substring(3).replace(/^(Gargalo\/Dor:|Fluxo ideal\?|Fluxo ideal:|Qual seria o fluxo IDEAL\?)\s*/, '')
+      if (line.startsWith('1. Pessoas envolvidas:')) {
+        q1 = line.substring('1. Pessoas envolvidas:'.length).trim()
+        hasSpecificMatch = true
+      } else if (line.startsWith('2. Fluxo atual:')) {
+        q2 = line.substring('2. Fluxo atual:'.length).trim()
+        hasSpecificMatch = true
+      } else if (line.startsWith('3. Gargalo/Dor:')) {
+        q3 = line.substring('3. Gargalo/Dor:'.length).trim()
+        hasSpecificMatch = true
       }
     })
-    if (!q1 && !q2 && !q3 && text) {
-      q2 = text
+    if (!hasSpecificMatch) {
+      lines.forEach(line => {
+        if (line.startsWith('1. ')) {
+          q1 = line.substring(3).replace(/^(Pessoas envolvidas:)\s*/, '').trim()
+        } else if (line.startsWith('2. ')) {
+          q2 = line.substring(3).replace(/^(Fluxo atual:)\s*/, '').trim()
+        } else if (line.startsWith('3. ')) {
+          q3 = line.substring(3).replace(/^(Gargalo\/Dor:)\s*/, '').trim()
+        }
+      })
+      if (!q1 && !q2 && !q3 && text) {
+        q2 = text
+      }
+    }
+    return [q1, q2, q3]
+  }
+
+  const parseToBeField = (text) => {
+    if (!text) return ['', '']
+    const lines = text.split('\n')
+    let q1 = '', q2 = '', q3 = ''
+    let hasSpecificMatch = false
+    lines.forEach(line => {
+      if (line.startsWith('1. Facilidade ou automação esperada:')) {
+        q1 = line.substring('1. Facilidade ou automação esperada:'.length).trim()
+        hasSpecificMatch = true
+      } else if (line.startsWith('2. Fluxo ideal passo a passo:')) {
+        q2 = line.substring('2. Fluxo ideal passo a passo:'.length).trim()
+        hasSpecificMatch = true
+      }
+    })
+    if (!hasSpecificMatch) {
+      lines.forEach(line => {
+        if (line.startsWith('1. ')) {
+          q1 = line.substring(3).replace(/^(Facilidades esperadas:|O que deseja que seja facilitado com o projeto\?)\s*/, '').trim()
+        } else if (line.startsWith('2. ')) {
+          q2 = line.substring(3).replace(/^(Expectativa pós-dev:|O que espera após o desenvolvimento\?)\s*/, '').trim()
+        } else if (line.startsWith('3. ')) {
+          q3 = line.substring(3).replace(/^(Fluxo ideal:|Qual seria o fluxo IDEAL\?)\s*/, '').trim()
+        }
+      })
+      if (q3) {
+        q1 = `${q1}\nExpectativa: ${q2}`
+        q2 = q3
+      }
+      if (!q1 && !q2 && text) {
+        q1 = text
+      }
+    }
+    return [q1, q2]
+  }
+
+  const parseRulesField = (text) => {
+    if (!text) return ['', '', '']
+    const lines = text.split('\n')
+    let q1 = '', q2 = '', q3 = ''
+    let hasSpecificMatch = false
+    lines.forEach(line => {
+      if (line.startsWith('1. Validação de Entrada:')) {
+        q1 = line.substring('1. Validação de Entrada:'.length).trim()
+        hasSpecificMatch = true
+      } else if (line.startsWith('2. Acesso e Segurança:')) {
+        q2 = line.substring('2. Acesso e Segurança:'.length).trim()
+        hasSpecificMatch = true
+      } else if (line.startsWith('3. Processamento e Concorrência:')) {
+        q3 = line.substring('3. Processamento e Concorrência:'.length).trim()
+        hasSpecificMatch = true
+      }
+    })
+    if (!hasSpecificMatch) {
+      lines.forEach(line => {
+        if (line.startsWith('1. ')) {
+          q1 = line.substring(3).trim()
+        } else if (line.startsWith('2. ')) {
+          q2 = line.substring(3).trim()
+        } else if (line.startsWith('3. ')) {
+          q3 = line.substring(3).trim()
+        }
+      })
+      if (!q1 && !q2 && !q3 && text) {
+        q1 = text
+      }
     }
     return [q1, q2, q3]
   }
@@ -95,36 +181,56 @@ export function ProjectWizard({ project, onSaveProject }) {
       setFormData({ ...project })
       setStep(1)
 
-      const [asIsQ1, asIsQ2, asIsQ3] = parseCombinedField(project.currentScenarioUser)
+      const [asIsQ1, asIsQ2, asIsQ3] = parseAsIsField(project.currentScenarioUser)
       setCurrentScenarioQ1(asIsQ1)
       setCurrentScenarioQ2(asIsQ2)
       setCurrentScenarioQ3(asIsQ3)
 
-      const [tbQ1, tbQ2, tbQ3] = parseCombinedField(project.toBeScenario)
+      const [tbQ1, tbQ2] = parseToBeField(project.toBeScenario)
       setToBeQ1(tbQ1)
       setToBeQ2(tbQ2)
-      setToBeQ3(tbQ3)
+
+      const [rQ1, rQ2, rQ3] = parseRulesField(project.businessRules)
+      setRulesQ1(rQ1)
+      setRulesQ2(rQ2)
+      setRulesQ3(rQ3)
     }
   }, [project?.id])
 
-  const handleAsIsChange = (q1, q2, q3) => {
-    setCurrentScenarioQ1(q1)
-    setCurrentScenarioQ2(q2)
-    setCurrentScenarioQ3(q3)
-    const combined = `1. Pessoas envolvidas: ${q1}\n2. Fluxo atual: ${q2}\n3. Gargalo/Dor: ${q3}`
+  const handleAsIsSave = () => {
+    const combined = `1. Pessoas envolvidas: ${currentScenarioQ1}\n2. Fluxo atual: ${currentScenarioQ2}\n3. Gargalo/Dor: ${currentScenarioQ3}`
     const updated = { ...formData, currentScenarioUser: combined }
     setFormData(updated)
-    onSaveProject(updated)
+    onSaveProject(updated, true)
   }
 
-  const handleToBeChange = (q1, q2, q3) => {
-    setToBeQ1(q1)
-    setToBeQ2(q2)
-    setToBeQ3(q3)
-    const combined = `1. Facilidades esperadas: ${q1}\n2. Expectativa pós-dev: ${q2}\n3. Fluxo ideal: ${q3}`
+  const handleToBeSave = () => {
+    const combined = `1. Facilidade ou automação esperada: ${toBeQ1}\n2. Fluxo ideal passo a passo: ${toBeQ2}`
     const updated = { ...formData, toBeScenario: combined }
     setFormData(updated)
-    onSaveProject(updated)
+    onSaveProject(updated, true)
+  }
+
+  const handleRulesSave = () => {
+    const combined = `1. Validação de Entrada: ${rulesQ1}\n2. Acesso e Segurança: ${rulesQ2}\n3. Processamento e Concorrência: ${rulesQ3}`
+    const updated = { ...formData, businessRules: combined }
+    setFormData(updated)
+    onSaveProject(updated, true)
+  }
+
+  const saveStep2Data = () => {
+    const combinedAsIs = `1. Pessoas envolvidas: ${currentScenarioQ1}\n2. Fluxo atual: ${currentScenarioQ2}\n3. Gargalo/Dor: ${currentScenarioQ3}`
+    const combinedToBe = `1. Facilidade ou automação esperada: ${toBeQ1}\n2. Fluxo ideal passo a passo: ${toBeQ2}`
+    const combinedRules = `1. Validação de Entrada: ${rulesQ1}\n2. Acesso e Segurança: ${rulesQ2}\n3. Processamento e Concorrência: ${rulesQ3}`
+
+    const updated = { 
+      ...formData, 
+      currentScenarioUser: combinedAsIs,
+      toBeScenario: combinedToBe,
+      businessRules: combinedRules
+    }
+    setFormData(updated)
+    onSaveProject(updated, true)
   }
 
   const calculatePert = (o, m, p) => {
@@ -388,7 +494,7 @@ Retorne estritamente um array JSON contendo 3 objetos, no formato abaixo (não r
   const handleInputChange = (field, val) => {
     const updated = { ...formData, [field]: val }
     setFormData(updated)
-    onSaveProject(updated)
+    onSaveProject(updated, true)
   }
 
   // Revision Actions
@@ -870,7 +976,8 @@ Retorne estritamente um array JSON contendo 3 objetos, no formato abaixo (não r
                 <input
                   type="text"
                   value={currentScenarioQ1}
-                  onChange={(e) => handleAsIsChange(e.target.value, currentScenarioQ2, currentScenarioQ3)}
+                  onChange={(e) => setCurrentScenarioQ1(e.target.value)}
+                  onBlur={handleAsIsSave}
                   placeholder="Ex: 3 engenheiros e setor de qualidade"
                   className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs"
                 />
@@ -882,10 +989,10 @@ Retorne estritamente um array JSON contendo 3 objetos, no formato abaixo (não r
                 </label>
                 <textarea
                   value={currentScenarioQ2}
-                  onChange={(e) => handleAsIsChange(currentScenarioQ1, e.target.value, currentScenarioQ3)}
-                  //Acho que esse placeholder podia ser númerado? tem que ser um campo que ajude o usuário a escrever melhor
-                  placeholder="Ex: A necessidade inicia no encarregado na obra, que preenche uma ficha física de verificação..."
-                  rows={2}
+                  onChange={(e) => setCurrentScenarioQ2(e.target.value)}
+                  onBlur={handleAsIsSave}
+                  placeholder={`Ex:\n* Passo 1: O solicitante envia o pedido de medição...\n* Passo 2: O sistema envia para validação do gestor...\n* Passo 3: O financeiro faz a baixa do pagamento...`}
+                  rows={4}
                   className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
                 />
               </div>
@@ -896,7 +1003,8 @@ Retorne estritamente um array JSON contendo 3 objetos, no formato abaixo (não r
                 </label>
                 <textarea
                   value={currentScenarioQ3}
-                  onChange={(e) => handleAsIsChange(currentScenarioQ1, currentScenarioQ2, e.target.value)}
+                  onChange={(e) => setCurrentScenarioQ3(e.target.value)}
+                  onBlur={handleAsIsSave}
                   placeholder="Ex: Duplicidade de pagamentos de medição, pois o legado não bloqueia unidades que já foram medidas."
                   rows={2}
                   className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
@@ -912,13 +1020,14 @@ Retorne estritamente um array JSON contendo 3 objetos, no formato abaixo (não r
                 Solução Proposta (TO BE) - Fluxo Desejado
               </h5>
 
-             <div className="space-y-1">
+              <div className="space-y-1">
                 <label className="block text-slate-400 font-medium text-[10px]">
                   2.1 Qual é a facilidade ou automação esperada TO BE?
                 </label>
                 <textarea
-                  value={currentScenarioQ3}
-                  onChange={(e) => handleAsIsChange(currentScenarioQ1, currentScenarioQ2, e.target.value)}
+                  value={toBeQ1}
+                  onChange={(e) => setToBeQ1(e.target.value)}
+                  onBlur={handleToBeSave}
                   placeholder="Ex: Trava de regra automática, não ser mais necessário travar manualmente."
                   rows={3}
                   className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
@@ -930,28 +1039,64 @@ Retorne estritamente um array JSON contendo 3 objetos, no formato abaixo (não r
                   2.2 Qual seria o fluxo ideal passo a passo?
                 </label>
                 <textarea
-                  value={currentScenarioQ3}
-                  onChange={(e) => handleAsIsChange(currentScenarioQ1, currentScenarioQ2, e.target.value)}
-                  placeholder="Desenhar o caminho feliz ideial que aplicação deve guiar."
-                  rows={3}
+                  value={toBeQ2}
+                  onChange={(e) => setToBeQ2(e.target.value)}
+                  onBlur={handleToBeSave}
+                  placeholder={`Ex:\n* Passo 1: O engenheiro seleciona o apartamento na planta virtual...\n* Passo 2: O sistema valida as regras automaticamente...\n* Passo 3: O pagamento é liberado no sistema financeiro ERP...`}
+                  rows={4}
                   className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
                 />
               </div>
             </div>
 
             {/* Regras de Negócio */}
-            <div className="space-y-1">
-              <label className="block text-slate-400 font-bold uppercase tracking-wider text-[9px] flex items-center gap-1.5">
+            <div className="space-y-3 bg-slate-900/30 p-4 rounded-xl border border-slate-850">
+              <h5 className="text-[11px] font-bold text-white uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800 pb-1.5">
                 <FileText className="w-3.5 h-3.5 text-amber-500" />
                 Regras de Negócio e Críticas do Processo
-              </label>
-              <textarea
-                value={formData.businessRules || ''}
-                onChange={(e) => handleInputChange('businessRules', e.target.value)}
-                placeholder="Ex: Insira regras duras de validação. Ex: '1. O total não pode passar de 100%. 2. Usuário de campo não pode aprovar, apenas gestores...'"
-                rows={3}
-                className="w-full bg-slate-900 border border-slate-850 rounded-xl p-3 text-slate-200 placeholder-slate-655 focus:outline-none focus:border-amber-500 transition-colors leading-relaxed"
-              />
+              </h5>
+
+              <div className="space-y-1">
+                <label className="block text-slate-400 font-medium text-[10px]">
+                  3.1 Regras de Validação de Entrada (Campos, Limites e Tipos)
+                </label>
+                <textarea
+                  value={rulesQ1}
+                  onChange={(e) => setRulesQ1(e.target.value)}
+                  onBlur={handleRulesSave}
+                  placeholder={`Ex:\n* Quais são os campos estritamente obrigatórios?\n* Existem limites de valores permitidos? (Ex: o percentual de medição de uma unidade nunca pode passar de 100%)`}
+                  rows={3}
+                  className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-slate-400 font-medium text-[10px]">
+                  3.2 Regras de Acesso e Segurança / Log de Auditoria
+                </label>
+                <textarea
+                  value={rulesQ2}
+                  onChange={(e) => setRulesQ2(e.target.value)}
+                  onBlur={handleRulesSave}
+                  placeholder={`Ex:\n* Quais perfis de usuários têm acesso a cada tela ou botão? Ex: Operador preenche, Gestor aprova, Diretor revisa\n* Existe a necessidade de auditoria detalhada? (Ex: gravar histórico de quem alterou o status, quando e valor anterior)`}
+                  rows={3}
+                  className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-slate-400 font-medium text-[10px]">
+                  3.3 Regras de Processamento e Concorrência / Cálculos
+                </label>
+                <textarea
+                  value={rulesQ3}
+                  onChange={(e) => setRulesQ3(e.target.value)}
+                  onBlur={handleRulesSave}
+                  placeholder={`Ex:\n* Duas pessoas podem executar a mesma ação simultaneamente? O que acontece se tentarem?\n* Existem fórmulas matemáticas complexas? Qual a regra exata de arredondamento? (Ex: arredondar para cima com duas casas decimais, ou truncar)`}
+                  rows={3}
+                  className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
+                />
+              </div>
             </div>
           </div>
         )}
@@ -1358,7 +1503,12 @@ Retorne estritamente um array JSON contendo 3 objetos, no formato abaixo (não r
       {/* Footer navigation */}
       <div className="flex justify-between items-center border-t border-slate-900 pt-4 mt-6">
         <button
-          onClick={() => setStep(prev => Math.max(1, prev - 1))}
+          onClick={() => {
+            if (step === 2) {
+              saveStep2Data()
+            }
+            setStep(prev => Math.max(1, prev - 1))
+          }}
           disabled={step === 1}
           className="text-xs text-slate-400 hover:text-white border border-slate-800 px-4 py-2 rounded-xl transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-1 active:scale-95"
         >
@@ -1370,6 +1520,9 @@ Retorne estritamente um array JSON contendo 3 objetos, no formato abaixo (não r
 
         <button
           onClick={() => {
+            if (step === 2) {
+              saveStep2Data()
+            }
             if (step < 4) {
               setStep(prev => prev + 1)
             } else {

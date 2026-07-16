@@ -19,7 +19,25 @@
   }
 }
 
+html {
+  font-size: calc(16px * var(--font-scale, 1.1)) !important;
+}
+
 body {
   font-family: 'Inter', sans-serif;
   overflow-x: hidden;
 }
+
+/* Overrides para que as classes absolutas em pixels do Tailwind escalem proporcionalmente */
+.text-\[8px\] { font-size: calc(8px * var(--font-scale, 1.1)) !important; }
+.text-\[9px\] { font-size: calc(9px * var(--font-scale, 1.1)) !important; }
+.text-\[10px\] { font-size: calc(10px * var(--font-scale, 1.1)) !important; }
+.text-\[11px\] { font-size: calc(11px * var(--font-scale, 1.1)) !important; }
+.text-\[12px\] { font-size: calc(12px * var(--font-scale, 1.1)) !important; }
+.text-\[13px\] { font-size: calc(13px * var(--font-scale, 1.1)) !important; }
+.text-\[14px\] { font-size: calc(14px * var(--font-scale, 1.1)) !important; }
+.text-\[15px\] { font-size: calc(15px * var(--font-scale, 1.1)) !important; }
+.text-\[16px\] { font-size: calc(16px * var(--font-scale, 1.1)) !important; }
+.text-\[18px\] { font-size: calc(18px * var(--font-scale, 1.1)) !important; }
+.text-\[20px\] { font-size: calc(20px * var(--font-scale, 1.1)) !important; }
+.text-\[24px\] { font-size: calc(24px * var(--font-scale, 1.1)) !important; }

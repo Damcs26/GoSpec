@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Folder, ArrowLeft, Layers, ShieldAlert, FileText, Settings, Activity } from 'lucide-react'
 
 export function Header({ 
@@ -12,6 +12,17 @@ export function Header({
   const [showSettings, setShowSettings] = useState(false)
   const [apiKey, setApiKey] = useState(localStorage.getItem('golive_gemini_api_key') || '')
   
+  // Font scale controller state
+  const [fontScale, setFontScale] = useState(() => {
+    const saved = localStorage.getItem('golive_font_scale')
+    return saved ? parseFloat(saved) : 1.1 // default to 1.1 (110%) to enlarge fonts generally
+  })
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--font-scale', fontScale.toString())
+    localStorage.setItem('golive_font_scale', fontScale.toString())
+  }, [fontScale])
+
   const activeProject = projects.find(p => p.id === activeProjectId)
 
   const tabs = [
@@ -98,6 +109,27 @@ export function Header({
               })}
             </div>
           )}
+
+          {/* Font scale dynamic controller */}
+          <div className="flex items-center bg-slate-950 border border-slate-800 rounded-xl px-2 h-10 gap-1" title="Ajustar tamanho da fonte do sistema">
+            <button
+              onClick={() => setFontScale(prev => Math.max(0.85, parseFloat((prev - 0.05).toFixed(2))))}
+              className="w-7 h-7 bg-slate-900 border border-slate-850 hover:border-slate-700 text-slate-400 hover:text-white rounded-lg active:scale-95 transition-all font-extrabold flex items-center justify-center text-xs"
+              title="Diminuir Fonte"
+            >
+              A-
+            </button>
+            <span className="text-[10px] text-slate-400 font-bold px-1 select-none font-mono min-w-[36px] text-center">
+              {Math.round(fontScale * 100)}%
+            </span>
+            <button
+              onClick={() => setFontScale(prev => Math.min(1.4, parseFloat((prev + 0.05).toFixed(2))))}
+              className="w-7 h-7 bg-slate-900 border border-slate-850 hover:border-slate-700 text-slate-400 hover:text-white rounded-lg active:scale-95 transition-all font-extrabold flex items-center justify-center text-xs"
+              title="Aumentar Fonte"
+            >
+              A+
+            </button>
+          </div>
 
           {/* Settings button */}
           <button

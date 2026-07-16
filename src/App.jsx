@@ -66,11 +66,13 @@ export default function App() {
     }
   }
 
-  const handleSaveProject = async (updatedProj) => {
+  const handleSaveProject = async (updatedProj, silent = false) => {
     try {
       const saved = await api.updateProject(updatedProj)
       setProjects(prev => prev.map(p => p.id === saved.id ? saved : p))
-      triggerToast('Especificação atualizada e salva!', 'success')
+      if (!silent) {
+        triggerToast('Especificação atualizada e salva!', 'success')
+      }
     } catch (err) {
       triggerToast('Erro ao salvar especificações do projeto', 'warning')
     }
