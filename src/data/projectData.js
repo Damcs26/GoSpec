@@ -16,6 +16,18 @@ export const defaultProjects = [
     ],
     hourValue: 120,
     allocatedDevs: 3,
+    personas: [
+      {
+        id: "per_1",
+        sector: "Engenharia Obra",
+        objectives: "* Validar medições físicas no canteiro de obras\n* Confirmar andamento de fases e apartamentos antes da liberação"
+      },
+      {
+        id: "per_2",
+        sector: "DAE",
+        objectives: "* Auditar boletins de medição liberados\n* Prevenir duplicidade de pagamentos e inconsistências financeiras"
+      }
+    ],
     approvers: "Dâmaris Venâncio (Mais que dev junior com certeza), Leydiane Viana (Product Owner)",
     currentScenarioUser: "O engenheiro de medição na obra consegue selecionar e aprovar o pagamento de um mesmo apartamento físico mais de uma vez, pois o sistema legado FDV não se comunica com as validações da nova FVS.",
     currentScenarioDevs: "O banco de dados legado salva as medições nas tabelas FichaPreenchida e MedicaoFichaPreenchida sem popular a nova tabela indexada MedicaoLocal. O validador moderno consulta apenas MedicaoLocal, ficando cego para o histórico FDV.",
@@ -59,6 +71,13 @@ export const defaultProjects = [
     ],
     hourValue: 100,
     allocatedDevs: 3,
+    personas: [
+      {
+        id: "per_3",
+        sector: "Chefe de Escritório",
+        objectives: "* Acompanhar o orçamento e custos acumulados das obras\n* Exportar relatórios analíticos consolidando 3 sistemas"
+      }
+    ],
     approvers: "Romana (Gerente de Qualidade)",
     currentScenarioUser: "Os gestores de planejamento precisam extrair relatórios manualmente em planilhas Excel, cruzando dados de 3 sistemas diferentes, o que leva cerca de 4 horas por semana por obra.",
     currentScenarioDevs: "Não há um repositório centralizado de relatórios consolidados. Os dados estão espalhados em instâncias diferentes de bancos de dados. Precisamos criar uma View centralizadora que consolide o andamento físico-financeiro.",

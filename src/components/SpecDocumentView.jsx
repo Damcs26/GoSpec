@@ -253,6 +253,23 @@ ${tasks.map(t => {
           <h4 className="text-xs font-bold text-white uppercase tracking-wide border-b border-slate-900 pb-1.5">4. Pilares de Conteúdo</h4>
           
           <div className="space-y-3">
+            {project.personas && project.personas.length > 0 && (
+              <div className="bg-slate-950/20 border border-slate-850 p-4 rounded-xl space-y-2">
+                <span className="text-[9px] font-mono font-bold text-amber-500 uppercase tracking-wider block">Personas / Setores Envolvidos</span>
+                <div className="divide-y divide-slate-850">
+                  {project.personas.map(p => (
+                    <div key={p.id} className="py-2.5 first:pt-0 last:pb-0 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                        <span className="font-bold text-white text-xs">{p.sector}</span>
+                      </div>
+                      <p className="text-slate-300 text-xs whitespace-pre-wrap pl-4 font-mono leading-relaxed">{p.objectives}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="bg-slate-950/20 border border-slate-850 p-4 rounded-xl space-y-1">
               <span className="text-[9px] font-mono font-bold text-slate-500 uppercase tracking-wider block">Cenário Atual (AS IS) - Visão do Usuário</span>
               <p className="text-slate-300 whitespace-pre-wrap leading-relaxed">{project.currentScenarioUser || 'Não preenchido'}</p>
@@ -263,10 +280,36 @@ ${tasks.map(t => {
               <p className="text-slate-300 whitespace-pre-wrap leading-relaxed">{project.currentScenarioDevs || 'Não preenchido'}</p>
             </div>
 
+            {project.asIsDiagram && (
+              <div className="bg-slate-950/20 border border-slate-850 p-4 rounded-xl space-y-2">
+                <span className="text-[9px] font-mono font-bold text-amber-500 uppercase tracking-wider block">Fluxograma do Processo Atual (AS IS)</span>
+                <div className="rounded-xl overflow-hidden bg-slate-900 border border-slate-800 p-2 flex justify-center">
+                  <img
+                    src={project.asIsDiagram}
+                    alt="Diagrama AS IS"
+                    className="max-h-96 object-contain rounded-lg"
+                  />
+                </div>
+              </div>
+            )}
+
             <div className="bg-slate-950/20 border border-slate-850 p-4 rounded-xl space-y-1">
               <span className="text-[9px] font-mono font-bold text-slate-500 uppercase tracking-wider block">Solução Futura Proposta (TO BE)</span>
               <p className="text-slate-300 whitespace-pre-wrap leading-relaxed">{project.toBeScenario || 'Não preenchido'}</p>
             </div>
+
+            {project.toBeDiagram && (
+              <div className="bg-slate-950/20 border border-slate-850 p-4 rounded-xl space-y-2">
+                <span className="text-[9px] font-mono font-bold text-emerald-400 uppercase tracking-wider block">Fluxograma da Solução Futura (TO BE)</span>
+                <div className="rounded-xl overflow-hidden bg-slate-900 border border-slate-800 p-2 flex justify-center">
+                  <img
+                    src={project.toBeDiagram}
+                    alt="Diagrama TO BE"
+                    className="max-h-96 object-contain rounded-lg"
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

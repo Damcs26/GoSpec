@@ -12,7 +12,17 @@ import {
   CheckSquare,
   Clock,
   AlertCircle,
-  HelpCircle as QuestionIcon
+  HelpCircle as QuestionIcon,
+  Edit,
+  Info,
+  Users,
+  X,
+  Upload,
+  Image as ImageIcon,
+  Maximize2,
+  Eye,
+  Sparkles,
+  ArrowRight
 } from 'lucide-react'
 
 const formatDateToBR = (dateStr) => {
@@ -23,6 +33,13 @@ const formatDateToBR = (dateStr) => {
   }
   return dateStr
 }
+
+const SECTOR_OPTIONS = [
+  'Engenharia Obra',
+  'DAE',
+  'Chefe de Escritório',
+  'Empreiteiro'
+]
 
 export function ProjectWizard({ project, onSaveProject }) {
   const [step, setStep] = useState(1)
@@ -42,6 +59,19 @@ export function ProjectWizard({ project, onSaveProject }) {
   const [rulesQ1, setRulesQ1] = useState('')
   const [rulesQ2, setRulesQ2] = useState('')
   const [rulesQ3, setRulesQ3] = useState('')
+
+  // Personas modal & tooltip state
+  const [isPersonaModalOpen, setIsPersonaModalOpen] = useState(false)
+  const [editingPersonaId, setEditingPersonaId] = useState(null)
+  const [personaForm, setPersonaForm] = useState({
+    sector: SECTOR_OPTIONS[0],
+    objectives: ''
+  })
+  const [activeInfoHoverId, setActiveInfoHoverId] = useState(null)
+
+  // Step 2 sub-tab and diagram preview state
+  const [step2SubTab, setStep2SubTab] = useState('asis') // 'asis' | 'tobe'
+  const [expandedDiagramUrl, setExpandedDiagramUrl] = useState(null)
 
   // Sync API Key state immediately when changed in settings
   useEffect(() => {
@@ -178,13 +208,18 @@ export function ProjectWizard({ project, onSaveProject }) {
   // Sync state if active project shifts (different project selected)
   useEffect(() => {
     if (project) {
-      setFormData({ ...project })
-      setStep(1)
-
       const [asIsQ1, asIsQ2, asIsQ3] = parseAsIsField(project.currentScenarioUser)
       setCurrentScenarioQ1(asIsQ1)
       setCurrentScenarioQ2(asIsQ2)
       setCurrentScenarioQ3(asIsQ3)
+
+      let personasList = project.personas || []
+      if (personasList.length === 0 && asIsQ1) {
+        personasList = [{ id: 'per_init', sector: 'Engenharia Obra', objectives: asIsQ1 }]
+      }
+
+      setFormData({ ...project, personas: personasList })
+      setStep(1)
 
       const [tbQ1, tbQ2] = parseToBeField(project.toBeScenario)
       setToBeQ1(tbQ1)
@@ -196,6 +231,88 @@ export function ProjectWizard({ project, onSaveProject }) {
       setRulesQ3(rQ3)
     }
   }, [project?.id])
+
+  const handleOpenAddPersona = () => {
+    setEditingPersonaId(null)
+    setPersonaForm({ sector: SECTOR_OPTIONS[0], objectives: '' })
+    setIsPersonaModalOpen(true)
+  }
+
+  const handleEditPersona = (persona) => {
+    setEditingPersonaId(persona.id)
+    setPersonaForm({ sector: persona.sector || SECTOR_OPTIONS[0], objectives: persona.objectives || '' })
+    setIsPersonaModalOpen(true)
+  }
+
+  const handleDeletePersona = (id) => {
+    const updatedPersonas = (formData.personas || []).filter(p => p.id !== id)
+    const personasSummary = updatedPersonas.map(p => `${p.sector}: ${(p.objectives || '').replace(/\n/g, ' ')}`).join(' | ')
+    setCurrentScenarioQ1(personasSummary)
+
+    const combinedAsIs = `1. Pessoas envolvidas: ${personasSummary}\n2. Fluxo atual: ${currentScenarioQ2}\n3. Gargalo/Dor: ${currentScenarioQ3}`
+    const updated = {
+      ...formData,
+      personas: updatedPersonas,
+      currentScenarioUser: combinedAsIs
+    }
+    setFormData(updated)
+    onSaveProject(updated, true)
+  }
+
+  const handleSavePersona = () => {
+    if (!personaForm.sector) return
+    let updatedPersonas = [...(formData.personas || [])]
+    if (editingPersonaId) {
+      updatedPersonas = updatedPersonas.map(p =>
+        p.id === editingPersonaId
+          ? { ...p, sector: personaForm.sector, objectives: personaForm.objectives }
+          : p
+      )
+    } else {
+      updatedPersonas.push({
+        id: `per_${Date.now()}`,
+        sector: personaForm.sector,
+        objectives: personaForm.objectives
+      })
+    }
+
+    const personasSummary = updatedPersonas.map(p => `${p.sector}: ${(p.objectives || '').replace(/\n/g, ' ')}`).join(' | ')
+    setCurrentScenarioQ1(personasSummary)
+
+    const combinedAsIs = `1. Pessoas envolvidas: ${personasSummary}\n2. Fluxo atual: ${currentScenarioQ2}\n3. Gargalo/Dor: ${currentScenarioQ3}`
+    const updated = {
+      ...formData,
+      personas: updatedPersonas,
+      currentScenarioUser: combinedAsIs
+    }
+    setFormData(updated)
+    onSaveProject(updated, true)
+    setIsPersonaModalOpen(false)
+  }
+
+  const handleDiagramUpload = (e, field) => {
+    const file = e.target.files && e.target.files[0]
+    if (file) {
+      if (file.size > 8 * 1024 * 1024) {
+        alert('O arquivo é muito grande. Escolha uma imagem de até 8MB.')
+        return
+      }
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        const result = reader.result
+        const updated = { ...formData, [field]: result }
+        setFormData(updated)
+        onSaveProject(updated, true)
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
+  const handleRemoveDiagram = (field) => {
+    const updated = { ...formData, [field]: '' }
+    setFormData(updated)
+    onSaveProject(updated, true)
+  }
 
   const handleAsIsSave = () => {
     const combined = `1. Pessoas envolvidas: ${currentScenarioQ1}\n2. Fluxo atual: ${currentScenarioQ2}\n3. Gargalo/Dor: ${currentScenarioQ3}`
@@ -223,8 +340,8 @@ export function ProjectWizard({ project, onSaveProject }) {
     const combinedToBe = `1. Facilidade ou automação esperada: ${toBeQ1}\n2. Fluxo ideal passo a passo: ${toBeQ2}`
     const combinedRules = `1. Validação de Entrada: ${rulesQ1}\n2. Acesso e Segurança: ${rulesQ2}\n3. Processamento e Concorrência: ${rulesQ3}`
 
-    const updated = { 
-      ...formData, 
+    const updated = {
+      ...formData,
       currentScenarioUser: combinedAsIs,
       toBeScenario: combinedToBe,
       businessRules: combinedRules
@@ -960,144 +1077,375 @@ Retorne estritamente um array JSON contendo 3 objetos, no formato abaixo (não r
 
         {step === 2 && (
           <div className="space-y-5 text-xs">
-            <h4 className="text-xs font-bold text-white uppercase border-b border-slate-900 pb-2">2. Prospecção de Cenário (AS IS / TO BE)</h4>
-
-            {/* Cenário Atual (AS IS) */}
-            <div className="space-y-3 bg-slate-900/30 p-4 rounded-xl border border-slate-850">
-              <h5 className="text-[11px] font-bold text-white uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800 pb-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-amber-500" />
-                Cenário Atual (AS IS) - Processo no Setor
-              </h5>
-              {/* Perguntas */}
-              <div className="space-y-1">
-                <label className="block text-slate-400 font-medium text-[10px]">
-                  1.1 Quais são as pessoas/setores envolvidas no atual processo?
-                </label>
-                <input
-                  type="text"
-                  value={currentScenarioQ1}
-                  onChange={(e) => setCurrentScenarioQ1(e.target.value)}
-                  onBlur={handleAsIsSave}
-                  placeholder="Ex: 3 engenheiros e setor de qualidade"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs"
-                />
+            {/* Cabeçalho de Navegação por Sub-Abas */}
+            <div className="flex items-center justify-between border-b border-slate-850 pb-3 flex-wrap gap-3">
+              <div>
+                <h4 className="text-sm font-extrabold text-white uppercase tracking-wide flex items-center gap-2">
+                  2. Prospecção de Cenário
+                </h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Mapeamento detalhado do processo atual (AS IS) e da solução ideal futura (TO BE).
+                </p>
               </div>
 
-              <div className="space-y-1">
-                <label className="block text-slate-400 font-medium text-[10px]">
-                  1.2 Como funciona o fluxo atual passo a passo?
-                </label>
-                <textarea
-                  value={currentScenarioQ2}
-                  onChange={(e) => setCurrentScenarioQ2(e.target.value)}
-                  onBlur={handleAsIsSave}
-                  placeholder={`Ex:\n* Passo 1: O solicitante envia o pedido de medição...\n* Passo 2: O sistema envia para validação do gestor...\n* Passo 3: O financeiro faz a baixa do pagamento...`}
-                  rows={4}
-                  className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
-                />
-              </div>
+              <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-850">
+                <button
+                  type="button"
+                  onClick={() => setStep2SubTab('asis')}
+                  className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-all ${
+                    step2SubTab === 'asis'
+                      ? 'bg-amber-500 text-slate-950 shadow-md scale-105'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                  }`}
+                >
+                  <BookOpen className="w-4 h-4" />
+                  1. Cenário Atual (AS IS)
+                </button>
 
-              <div className="space-y-1">
-                <label className="block text-slate-400 font-medium text-[10px]">
-                  1.3 Qual é o principal gargalo ou dor identificada hoje?
-                </label>
-                <textarea
-                  value={currentScenarioQ3}
-                  onChange={(e) => setCurrentScenarioQ3(e.target.value)}
-                  onBlur={handleAsIsSave}
-                  placeholder="Ex: Duplicidade de pagamentos de medição, pois o legado não bloqueia unidades que já foram medidas."
-                  rows={2}
-                  className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
-                />
-              </div> 
-
-            </div>
-
-            {/* Solução Proposta (TO BE) */}
-            <div className="space-y-3 bg-slate-900/30 p-4 rounded-xl border border-slate-850">
-              <h5 className="text-[11px] font-bold text-white uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800 pb-1.5">
-                <CheckSquare className="w-3.5 h-3.5 text-amber-500" />
-                Solução Proposta (TO BE) - Fluxo Desejado
-              </h5>
-
-              <div className="space-y-1">
-                <label className="block text-slate-400 font-medium text-[10px]">
-                  2.1 Qual é a facilidade ou automação esperada TO BE?
-                </label>
-                <textarea
-                  value={toBeQ1}
-                  onChange={(e) => setToBeQ1(e.target.value)}
-                  onBlur={handleToBeSave}
-                  placeholder="Ex: Trava de regra automática, não ser mais necessário travar manualmente."
-                  rows={3}
-                  className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-slate-400 font-medium text-[10px]">
-                  2.2 Qual seria o fluxo ideal passo a passo?
-                </label>
-                <textarea
-                  value={toBeQ2}
-                  onChange={(e) => setToBeQ2(e.target.value)}
-                  onBlur={handleToBeSave}
-                  placeholder={`Ex:\n* Passo 1: O engenheiro seleciona o apartamento na planta virtual...\n* Passo 2: O sistema valida as regras automaticamente...\n* Passo 3: O pagamento é liberado no sistema financeiro ERP...`}
-                  rows={4}
-                  className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
-                />
+                <button
+                  type="button"
+                  onClick={() => setStep2SubTab('tobe')}
+                  className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-all ${
+                    step2SubTab === 'tobe'
+                      ? 'bg-amber-500 text-slate-950 shadow-md scale-105'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                  }`}
+                >
+                  <CheckSquare className="w-4 h-4" />
+                  2. Solução Futura (TO BE) & Regras
+                </button>
               </div>
             </div>
 
-            {/* Regras de Negócio */}
-            <div className="space-y-3 bg-slate-900/30 p-4 rounded-xl border border-slate-850">
-              <h5 className="text-[11px] font-bold text-white uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800 pb-1.5">
-                <FileText className="w-3.5 h-3.5 text-amber-500" />
-                Regras de Negócio e Críticas do Processo
-              </h5>
+            {step2SubTab === 'asis' ? (
+              /* ABA AS IS */
+              <div className="space-y-5">
+                {/* 1.1 Tabela de Personas */}
+                <div className="space-y-3 bg-slate-900/30 p-4 rounded-xl border border-slate-850">
+                  <div className="flex justify-between items-center flex-wrap gap-2 border-b border-slate-800 pb-2">
+                    <div>
+                      <h5 className="text-[11px] font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                        <Users className="w-3.5 h-3.5 text-amber-500" />
+                        1.1 Personas e Setores Envolvidos no Cenário Atual
+                      </h5>
+                      <p className="text-[10px] text-slate-500 mt-0.5">Cadastre quem participa do fluxo e suas atribuições principais.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleOpenAddPersona}
+                      className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-xs transition-all active:scale-95 shadow-md"
+                    >
+                      <Plus className="w-4 h-4 stroke-[3px]" />
+                      Adicionar Persona
+                    </button>
+                  </div>
 
-              <div className="space-y-1">
-                <label className="block text-slate-400 font-medium text-[10px]">
-                  3.1 Regras de Validação de Entrada (Campos, Limites e Tipos)
-                </label>
-                <textarea
-                  value={rulesQ1}
-                  onChange={(e) => setRulesQ1(e.target.value)}
-                  onBlur={handleRulesSave}
-                  placeholder={`Ex:\n* Quais são os campos estritamente obrigatórios?\n* Existem limites de valores permitidos? (Ex: o percentual de medição de uma unidade nunca pode passar de 100%)`}
-                  rows={3}
-                  className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
-                />
-              </div>
+                  {/* Tabela de Personas */}
+                  <div className="border border-slate-850 bg-slate-900/30 rounded-xl overflow-hidden">
+                    <div className="grid grid-cols-12 bg-slate-900/80 px-3 py-2 text-slate-400 font-bold border-b border-slate-850 text-xs">
+                      <span className="col-span-4">Setor / Persona</span>
+                      <span className="col-span-6">Objetivos do Setor</span>
+                      <span className="col-span-2 text-right">Ações</span>
+                    </div>
+                    <div className="divide-y divide-slate-850 text-xs">
+                      {(!formData.personas || formData.personas.length === 0) ? (
+                        <p className="text-slate-500 text-center py-4">Nenhuma persona cadastrada. Clique no botão "+ Adicionar Persona" acima.</p>
+                      ) : (
+                        formData.personas.map((per) => (
+                          <div key={per.id} className="grid grid-cols-12 px-3 py-2.5 items-center hover:bg-slate-900/20 text-slate-300 gap-2 relative">
+                            <span className="col-span-4 text-white font-semibold flex items-center gap-2 truncate">
+                              <span className="w-2 h-2 rounded-full bg-amber-500 inline-block shrink-0"></span>
+                              <span className="truncate">{per.sector}</span>
+                            </span>
+                            <span className="col-span-6 text-slate-400 truncate flex items-center gap-2">
+                              <span className="truncate">{per.objectives ? per.objectives : 'Sem objetivos cadastrados'}</span>
+                              <span
+                                className="text-amber-400 hover:text-amber-300 p-0.5 rounded-md hover:bg-slate-800 transition-colors shrink-0 cursor-help"
+                                title={per.objectives || 'Nenhum objetivo especificado.'}
+                              >
+                                <Info className="w-4 h-4" />
+                              </span>
+                            </span>
+                            <span className="col-span-2 text-right flex items-center justify-end gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleEditPersona(per)}
+                                className="text-slate-400 hover:text-amber-400 p-1.5 hover:bg-slate-850 rounded-lg transition-colors"
+                                title="Editar Persona"
+                              >
+                                <Edit className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeletePersona(per.id)}
+                                className="text-slate-400 hover:text-rose-400 p-1.5 hover:bg-slate-850 rounded-lg transition-colors"
+                                title="Excluir Persona"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
 
-              <div className="space-y-1">
-                <label className="block text-slate-400 font-medium text-[10px]">
-                  3.2 Regras de Acesso e Segurança / Log de Auditoria
-                </label>
-                <textarea
-                  value={rulesQ2}
-                  onChange={(e) => setRulesQ2(e.target.value)}
-                  onBlur={handleRulesSave}
-                  placeholder={`Ex:\n* Quais perfis de usuários têm acesso a cada tela ou botão? Ex: Operador preenche, Gestor aprova, Diretor revisa\n* Existe a necessidade de auditoria detalhada? (Ex: gravar histórico de quem alterou o status, quando e valor anterior)`}
-                  rows={3}
-                  className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
-                />
-              </div>
+                {/* 1.2 Fluxo Atual Passo a Passo */}
+                <div className="space-y-2 bg-slate-900/30 p-4 rounded-xl border border-slate-850">
+                  <label className="block text-white font-bold text-xs flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-amber-500" />
+                    1.2 Como funciona o fluxo atual passo a passo?
+                  </label>
+                  <p className="text-[11px] text-slate-400 leading-normal">
+                    Descreva detalhadamente a sequência operacional executada hoje no setor, quem inicia, quais ferramentas/planilhas são usadas e onde os dados são salvos.
+                  </p>
+                  <textarea
+                    value={currentScenarioQ2}
+                    onChange={(e) => setCurrentScenarioQ2(e.target.value)}
+                    onBlur={handleAsIsSave}
+                    placeholder={`Exemplo detalhado de fluxo AS IS:\n* Passo 1: O solicitante abre uma requisição manual em planilha Excel...\n* Passo 2: O fiscal de obra imprime a ficha física e coleta assinaturas no papel no canteiro...\n* Passo 3: O gestor digita manualmente os dados no sistema ERP antigo (FDV)...\n* Passo 4: O departamento financeiro valida a medição por e-mail e gera a baixa.`}
+                    rows={7}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs font-mono leading-relaxed shadow-inner"
+                  />
+                </div>
 
-              <div className="space-y-1">
-                <label className="block text-slate-400 font-medium text-[10px]">
-                  3.3 Regras de Processamento e Concorrência / Cálculos
-                </label>
-                <textarea
-                  value={rulesQ3}
-                  onChange={(e) => setRulesQ3(e.target.value)}
-                  onBlur={handleRulesSave}
-                  placeholder={`Ex:\n* Duas pessoas podem executar a mesma ação simultaneamente? O que acontece se tentarem?\n* Existem fórmulas matemáticas complexas? Qual a regra exata de arredondamento? (Ex: arredondar para cima com duas casas decimais, ou truncar)`}
-                  rows={3}
-                  className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
-                />
+                {/* 1.3 Gargalo ou Dor Principal */}
+                <div className="space-y-2 bg-slate-900/30 p-4 rounded-xl border border-slate-850">
+                  <label className="block text-white font-bold text-xs flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 text-rose-400" />
+                    1.3 Qual é o principal gargalo, falha ou dor identificada no processo atual?
+                  </label>
+                  <textarea
+                    value={currentScenarioQ3}
+                    onChange={(e) => setCurrentScenarioQ3(e.target.value)}
+                    onBlur={handleAsIsSave}
+                    placeholder="Descreva o que gera atraso, retrabalho ou prejuízo no fluxo atual... Ex: Risco de pagamento duplicado porque os sistemas legados não validam medições de unidades em tempo real."
+                    rows={3}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
+                  />
+                </div>
+
+                {/* Módulo de Upload de Fluxograma AS IS */}
+                <div className="space-y-3 bg-slate-900/40 p-4 rounded-xl border border-slate-850">
+                  <div className="flex justify-between items-center flex-wrap gap-2">
+                    <div>
+                      <h5 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                        <ImageIcon className="w-4 h-4 text-amber-500" />
+                        Diagrama / Fluxograma de Processo Atual (AS IS)
+                      </h5>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Faça o upload do diagrama visual do processo atual em imagem (PNG, JPG, WEBP).
+                      </p>
+                    </div>
+                  </div>
+
+                  {formData.asIsDiagram ? (
+                    <div className="relative group bg-slate-950 p-3 rounded-xl border border-slate-800 flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-3 overflow-hidden">
+                        <div className="w-16 h-16 rounded-lg overflow-hidden bg-slate-900 border border-slate-800 shrink-0 relative">
+                          <img
+                            src={formData.asIsDiagram}
+                            alt="Fluxograma AS IS"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div>
+                          <span className="text-xs font-bold text-white block">Fluxograma AS IS Anexado</span>
+                          <span className="text-[10px] text-emerald-400 font-mono block">✓ Imagem carregada com sucesso</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setExpandedDiagramUrl(formData.asIsDiagram)}
+                          className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-400 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all"
+                        >
+                          <Maximize2 className="w-3.5 h-3.5" /> Ampliar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveDiagram('asIsDiagram')}
+                          className="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Remover
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <label className="border-2 border-dashed border-slate-800 hover:border-amber-500/50 bg-slate-950/50 hover:bg-slate-950 p-6 rounded-xl flex flex-col items-center justify-center cursor-pointer transition-all gap-2 group">
+                      <Upload className="w-6 h-6 text-slate-500 group-hover:text-amber-400 transition-colors" />
+                      <span className="text-xs font-bold text-slate-300 group-hover:text-amber-400 transition-colors">
+                        Clique aqui para selecionar a imagem do fluxograma AS IS (PNG, JPG)
+                      </span>
+                      <span className="text-[10px] text-slate-500">Tamanho máximo recomendado: 8MB</span>
+                      <input
+                        type="file"
+                        accept="image/png, image/jpeg, image/webp"
+                        onChange={(e) => handleDiagramUpload(e, 'asIsDiagram')}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
               </div>
-            </div>
+            ) : (
+              /* ABA TO BE & REGRAS */
+              <div className="space-y-5">
+                {/* 2.1 Facilidade ou automação esperada */}
+                <div className="space-y-2 bg-slate-900/30 p-4 rounded-xl border border-slate-850">
+                  <label className="block text-white font-bold text-xs flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-500" />
+                    2.1 Qual é a facilidade ou automação esperada no TO BE?
+                  </label>
+                  <p className="text-[11px] text-slate-400">
+                    Explique os ganhos operacionais desejados com a nova aplicação.
+                  </p>
+                  <textarea
+                    value={toBeQ1}
+                    onChange={(e) => setToBeQ1(e.target.value)}
+                    onBlur={handleToBeSave}
+                    placeholder="Ex: Validação automática e em tempo real no aplicativo móvel. O sistema deve travar o envio caso a unidade física já tenha sido medida anteriormente."
+                    rows={4}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
+                  />
+                </div>
+
+                {/* 2.2 Fluxo ideal passo a passo */}
+                <div className="space-y-2 bg-slate-900/30 p-4 rounded-xl border border-slate-850">
+                  <label className="block text-white font-bold text-xs flex items-center gap-2">
+                    <CheckSquare className="w-4 h-4 text-emerald-400" />
+                    2.2 Qual seria o fluxo ideal passo a passo após o desenvolvimento?
+                  </label>
+                  <p className="text-[11px] text-slate-400">
+                    Detalhamento do novo caminho ideal que o usuário e os sistemas irão percorrer.
+                  </p>
+                  <textarea
+                    value={toBeQ2}
+                    onChange={(e) => setToBeQ2(e.target.value)}
+                    onBlur={handleToBeSave}
+                    placeholder={`Exemplo de fluxo ideal TO BE:\n* Passo 1: O engenheiro seleciona o bloco e apartamento diretamente na planta virtual no tablet...\n* Passo 2: O sistema executa query agregadora (FDV + FVS) e bloqueia itens já 100% liquidados...\n* Passo 3: O gestor aprova com 1 clique e dispara baixa automática no sistema financeiro ERP.`}
+                    rows={7}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs font-mono leading-relaxed shadow-inner"
+                  />
+                </div>
+
+                {/* Módulo de Upload de Fluxograma TO BE */}
+                <div className="space-y-3 bg-slate-900/40 p-4 rounded-xl border border-slate-850">
+                  <div className="flex justify-between items-center flex-wrap gap-2">
+                    <div>
+                      <h5 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                        <ImageIcon className="w-4 h-4 text-emerald-400" />
+                        Diagrama / Fluxograma Solução Futura (TO BE)
+                      </h5>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Faça o upload do diagrama visual do processo ideal futuro em imagem (PNG, JPG, WEBP).
+                      </p>
+                    </div>
+                  </div>
+
+                  {formData.toBeDiagram ? (
+                    <div className="relative group bg-slate-950 p-3 rounded-xl border border-slate-800 flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-3 overflow-hidden">
+                        <div className="w-16 h-16 rounded-lg overflow-hidden bg-slate-900 border border-slate-800 shrink-0 relative">
+                          <img
+                            src={formData.toBeDiagram}
+                            alt="Fluxograma TO BE"
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div>
+                          <span className="text-xs font-bold text-white block">Fluxograma TO BE Anexado</span>
+                          <span className="text-[10px] text-emerald-400 font-mono block">✓ Imagem carregada com sucesso</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setExpandedDiagramUrl(formData.toBeDiagram)}
+                          className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-400 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all"
+                        >
+                          <Maximize2 className="w-3.5 h-3.5" /> Ampliar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveDiagram('toBeDiagram')}
+                          className="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-all"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Remover
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <label className="border-2 border-dashed border-slate-800 hover:border-emerald-500/50 bg-slate-950/50 hover:bg-slate-950 p-6 rounded-xl flex flex-col items-center justify-center cursor-pointer transition-all gap-2 group">
+                      <Upload className="w-6 h-6 text-slate-500 group-hover:text-emerald-400 transition-colors" />
+                      <span className="text-xs font-bold text-slate-300 group-hover:text-emerald-400 transition-colors">
+                        Clique aqui para selecionar a imagem do fluxograma TO BE (PNG, JPG)
+                      </span>
+                      <span className="text-[10px] text-slate-500">Tamanho máximo recomendado: 8MB</span>
+                      <input
+                        type="file"
+                        accept="image/png, image/jpeg, image/webp"
+                        onChange={(e) => handleDiagramUpload(e, 'toBeDiagram')}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+
+                {/* Regras de Negócio Iniciais */}
+                <div className="space-y-3 bg-slate-900/30 p-4 rounded-xl border border-slate-850">
+                  <h5 className="text-[11px] font-bold text-white uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-800 pb-1.5">
+                    <FileText className="w-3.5 h-3.5 text-amber-500" />
+                    Regras de Negócio e Restrições Básicas
+                  </h5>
+
+                  <div className="space-y-1">
+                    <label className="block text-slate-400 font-medium text-[10px]">
+                      3.1 Regras de Validação de Entrada
+                    </label>
+                    <textarea
+                      value={rulesQ1}
+                      onChange={(e) => setRulesQ1(e.target.value)}
+                      onBlur={handleRulesSave}
+                      placeholder="Ex: Quais campos são estritamente obrigatórios? Quais limites não podem ser ultrapassados?"
+                      rows={3}
+                      className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-slate-400 font-medium text-[10px]">
+                      3.2 Regras de Acesso e Segurança / Log de Auditoria
+                    </label>
+                    <textarea
+                      value={rulesQ2}
+                      onChange={(e) => setRulesQ2(e.target.value)}
+                      onBlur={handleRulesSave}
+                      placeholder={`Ex:\n* Quais perfis de usuários têm acesso a cada tela ou botão? Ex: Operador preenche, Gestor aprova, Diretor revisa\n* Existe a necessidade de auditoria detalhada? (Ex: gravar histórico de quem alterou o status, quando e valor anterior)`}
+                      rows={3}
+                      className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-slate-400 font-medium text-[10px]">
+                      3.3 Regras de Processamento e Concorrência / Cálculos
+                    </label>
+                    <textarea
+                      value={rulesQ3}
+                      onChange={(e) => setRulesQ3(e.target.value)}
+                      onBlur={handleRulesSave}
+                      placeholder={`Ex:\n* Duas pessoas podem executar a mesma ação simultaneamente? O que acontece se tentarem?\n* Existem fórmulas matemáticas complexas? Qual a regra exata de arredondamento? (Ex: arredondar para cima com duas casas decimais, ou truncar)`}
+                      rows={3}
+                      className="w-full bg-slate-950 border border-slate-805 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 text-xs leading-relaxed"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1545,6 +1893,112 @@ Retorne estritamente um array JSON contendo 3 objetos, no formato abaixo (não r
           )}
         </button>
       </div>
+
+      {/* Modal de Inclusão/Edição de Persona */}
+      {isPersonaModalOpen && (
+        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-slate-900 border border-slate-800 max-w-md w-full rounded-2xl p-6 shadow-2xl space-y-4">
+            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+              <h3 className="text-base font-extrabold text-white flex items-center gap-2">
+                <Users className="w-5 h-5 text-amber-500" />
+                {editingPersonaId ? 'Editar Persona / Setor' : 'Adicionar Persona / Setor'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsPersonaModalOpen(false)}
+                className="text-slate-400 hover:text-white p-1 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div>
+                <label className="block text-slate-400 font-semibold mb-1">Setores *</label>
+                <select
+                  value={personaForm.sector}
+                  onChange={(e) => setPersonaForm({ ...personaForm, sector: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:outline-none focus:border-amber-500 font-medium"
+                >
+                  {SECTOR_OPTIONS.map(sec => (
+                    <option key={sec} value={sec}>{sec}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-slate-400 font-semibold">Objetivos *</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const curr = personaForm.objectives || ''
+                      const prefix = curr.length > 0 && !curr.endsWith('\n') ? '\n' : ''
+                      setPersonaForm({ ...personaForm, objectives: curr + prefix + '* ' })
+                    }}
+                    className="text-[10px] text-amber-400 hover:text-amber-300 font-bold bg-amber-500/10 hover:bg-amber-500/20 px-2 py-0.5 rounded border border-amber-500/30 flex items-center gap-1 transition-all"
+                  >
+                    <Plus className="w-3 h-3" /> Inserir Tópico (*)
+                  </button>
+                </div>
+                <textarea
+                  value={personaForm.objectives}
+                  onChange={(e) => setPersonaForm({ ...personaForm, objectives: e.target.value })}
+                  placeholder={`Escreva os objetivos e ações desta persona/setor...\n* Ação 1\n* Ação 2`}
+                  rows={5}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500 font-mono leading-relaxed text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-slate-800 pt-3">
+              <button
+                type="button"
+                onClick={() => setIsPersonaModalOpen(false)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-bold text-xs transition-all"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleSavePersona}
+                className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg flex items-center gap-1 text-xs active:scale-95 transition-all shadow-md"
+              >
+                <Save className="w-4 h-4" />
+                Salvar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Diagrama Ampliado */}
+      {expandedDiagramUrl && (
+        <div className="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-slate-900 border border-slate-800 max-w-4xl w-full max-h-[90vh] rounded-2xl p-4 shadow-2xl flex flex-col space-y-3">
+            <div className="flex justify-between items-center border-b border-slate-800 pb-2">
+              <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-amber-500" />
+                Visualização do Diagrama / Fluxograma Anexado
+              </h4>
+              <button
+                type="button"
+                onClick={() => setExpandedDiagramUrl(null)}
+                className="text-slate-400 hover:text-white p-1 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-auto rounded-xl bg-slate-950 p-2 flex items-center justify-center border border-slate-850">
+              <img
+                src={expandedDiagramUrl}
+                alt="Fluxograma Ampliado"
+                className="max-w-full max-h-[75vh] object-contain rounded-lg shadow-md"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
