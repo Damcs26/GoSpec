@@ -1,106 +1,104 @@
 export const defaultProjects = [
   {
-    id: "proj_1",
-    title: "Prevenção de Dupla Medição Híbrida (FDV)",
-    companyName: "Construtora Alfa S.A.",
-    projectNumber: "P-2026-0042",
-    requestingSector: "Engenharia e Qualidade",
-    requestDate: "2026-06-10",
-    planningStartDate: "2026-06-10",
-    planningEndDate: "2026-06-14",
-    devStartDate: "2026-06-15",
-    devEndDate: "2026-07-29",
+    id: "proj_golive_demo",
+    title: "Plataforma de Gestão Go-Live e Engenharia Técnica (GoSpec)",
+    companyName: "GoSpec Corp",
+    projectNumber: "P-2026-GOLIVE",
+    requestingSector: "Diretoria de Tecnologia e Operações",
+    requestDate: "2026-06-01",
+    planningStartDate: "2026-06-01",
+    planningEndDate: "2026-06-05",
+    devStartDate: "2026-06-06",
+    devEndDate: "2026-07-20",
     revisions: [
-      { id: "rev_1", description: "Emissão inicial", author: "Felipe Silva", reviewer: "Mariana Costa", date: "2026-06-12" },
-      { id: "rev_2", description: "Revisão de escopo técnico", author: "Felipe Silva", reviewer: "Gustavo Santos", date: "2026-06-18" }
+      { id: "rev_g1", description: "Definição inicial do escopo do GoSpec", author: "Leydiane Viana", reviewer: "Dâmaris Venâncio", date: "2026-06-03" },
+      { id: "rev_g2", description: "Refinamento técnico das métricas de ROI", author: "Dâmaris Venâncio", reviewer: "Felipe Silva", date: "2026-06-05" }
     ],
-    hourValue: 120,
-    allocatedDevs: 3,
+    hourValue: 150,
+    allocatedDevs: 2,
     personas: [
       {
-        id: "per_1",
-        sector: "Engenharia Obra",
-        objectives: "* Validar medições físicas no canteiro de obras\n* Confirmar andamento de fases e apartamentos antes da liberação"
+        id: "per_g1",
+        sector: "Gerência de Projetos / PMO",
+        objectives: "* Monitorar prazos e desvios de desenvolvimento em tempo real\n* Analisar o ROI das automações entregues"
       },
       {
-        id: "per_2",
-        sector: "DAE",
-        objectives: "* Auditar boletins de medição liberados\n* Prevenir duplicidade de pagamentos e inconsistências financeiras"
+        id: "per_g2",
+        sector: "Líder Técnico / QA",
+        objectives: "* Registrar falhas encontradas em homologação e produção\n* Controlar a estabilidade da operação assistida pós-implantação"
       }
     ],
-    approvers: "Dâmaris Venâncio (Mais que dev junior com certeza), Leydiane Viana (Product Owner)",
-    currentScenarioUser: "O engenheiro de medição na obra consegue selecionar e aprovar o pagamento de um mesmo apartamento físico mais de uma vez, pois o sistema legado FDV não se comunica com as validações da nova FVS.",
-    currentScenarioDevs: "O banco de dados legado salva as medições nas tabelas FichaPreenchida e MedicaoFichaPreenchida sem popular a nova tabela indexada MedicaoLocal. O validador moderno consulta apenas MedicaoLocal, ficando cego para o histórico FDV.",
-    toBeScenario: "Implementar uma query agregadora no backend que consulta as duas fontes de dados em paralelo. Se a soma do FDV legada + FVS moderna atingir 100% (1.0), o sistema bloqueia e risca visualmente a unidade na tela de seleção.",
-    businessRules: "1. A soma total de medições acumuladas para a mesma unidade não pode exceder 1.0 (100%).\n2. Se a unidade já estiver com 100% de medição, o botão de seleção deve ser desabilitado na UI.\n3. O cálculo híbrido deve ser executado no carregamento da tela de seleção de locais.",
-    roiFrequency: 50,
-    roiTimeSaved: 30,
-    roiCostError: 150,
-    roiErrorRateBefore: 10,
-    roiErrorRateAfter: 0,
+    approvers: "Dâmaris Venâncio (Tech Lead), Leydiane Viana (PO)",
+    currentScenarioUser: "Os gerentes de projeto preenchem planilhas manuais para acompanhar datas de homologação, go-live e controle de bugs, resultando em dados descentralizados, erros de cálculo de ROI e falta de visibilidade do histórico de lições aprendidas.",
+    currentScenarioDevs: "Não há um local único para registrar pendências de homologação. Os cronogramas de implantação são salvos em arquivos de texto soltos, e o cálculo de assertividade das estimativas é feito manualmente no fim de cada trimestre.",
+    toBeScenario: "Criar um painel unificado (GoSpec Board) contendo Cronograma de Homologação, Métricas de Fechamento de Desenvolvimento, Simulador de ROI Financeiro e uma planilha reativa de controle de bugs integrada por ambiente (HML/PRD).",
+    businessRules: "1. A data estimada de término do Go-Live é calculada somando o Início da Operação Assistida e a Duração estimada em dias.\n2. O índice de assertividade deve decair proporcionalmente ao desvio entre as horas reais gastas e o total de horas planejadas nas tarefas das sprints.\n3. O simulador de ROI deve exibir ganhos anuais e estimar o tempo de payback com base no custo de desenvolvimento e economia gerada.",
+    roiFrequency: 120,
+    roiTimeSaved: 15,
+    roiCostError: 250,
+    roiErrorRateBefore: 8,
+    roiErrorRateAfter: 0.5,
     questionsAndAnswers: [
-      { id: "qa_1", question: "Como serão tratadas medições antigas com valores maiores que 100% devido a erros do passado?", answer: "Será aplicada uma regra de teto na migração para truncar as medições em exatamente 100%, gerando um log de auditoria no histórico." }
+      { id: "qa_g1", question: "Como os bugs são diferenciados por ambiente?", answer: "Através da propriedade 'environment', que é definida como 'HML' ou 'PRD' de acordo com a aba selecionada no painel." },
+      { id: "qa_g2", question: "Os dados de ROI são salvos automaticamente?", answer: "Sim, ao desfocar (onBlur) de qualquer campo do simulador de ROI, os parâmetros são atualizados e salvos no banco local." }
     ],
     tasks: [
-      { id: "t_org", category: "architecture", title: "Organização do projeto, planejamento de sprints e governança ágil (PERT)", hours: 9, optimisticHours: 6, mostLikelyHours: 8, pessimisticHours: 16, difficulty: "low", sprint: 1, completed: true },
-      { id: "t_1", category: "architecture", title: "Modelagem da arquitetura de consulta híbrida unificada", hours: 16, optimisticHours: 12, mostLikelyHours: 15, pessimisticHours: 24, difficulty: "high", sprint: 1, completed: true },
-      { id: "t_2", category: "db", title: "Criação de índices na tabela FichaPreenchida", hours: 8, optimisticHours: 6, mostLikelyHours: 8, pessimisticHours: 10, difficulty: "medium", sprint: 1, completed: true },
-      { id: "t_3", category: "backend", title: "Desenvolvimento da API LocalFoiMedidoViaFDV()", hours: 24, optimisticHours: 16, mostLikelyHours: 24, pessimisticHours: 32, difficulty: "high", sprint: 1, completed: false }, // Incomplete task in past sprint -> triggers delay alert!
-      { id: "t_4", category: "frontend", title: "Implementação do traço visual de bloqueio na UI", hours: 16, optimisticHours: 12, mostLikelyHours: 15, pessimisticHours: 24, difficulty: "medium", sprint: 2, completed: false },
-      { id: "t_5", category: "backend", title: "Testes automatizados da API do validador", hours: 12, optimisticHours: 8, mostLikelyHours: 12, pessimisticHours: 16, difficulty: "low", sprint: 2, completed: false }
+      { id: "t_g_1", category: "architecture", title: "Configuração do projeto com React, Vite, Tailwind CSS e Lucide-react", hours: 10, optimisticHours: 8, mostLikelyHours: 10, pessimisticHours: 14, difficulty: "low", sprint: 1, completed: true },
+      { id: "t_g_2", category: "frontend", title: "Componente ProjectWizard para especificação interativa guiada por IA", hours: 24, optimisticHours: 16, mostLikelyHours: 24, pessimisticHours: 32, difficulty: "high", sprint: 1, completed: true },
+      { id: "t_g_3", category: "frontend", title: "Painel de Acompanhamento Pós-Especificação e Go-Live (AssistedOperationPanel)", hours: 20, optimisticHours: 14, mostLikelyHours: 20, pessimisticHours: 28, difficulty: "medium", sprint: 2, completed: true },
+      { id: "t_g_4", category: "backend", title: "Desenvolvimento da API mock em LocalStorage para persistência dos dados", hours: 8, optimisticHours: 6, mostLikelyHours: 8, pessimisticHours: 12, difficulty: "medium", sprint: 2, completed: true }
     ],
     sprintsConfig: [
-      { sprintNumber: 1, startDate: "2026-06-15", endDate: "2026-06-29", extended: false, status: "concluida" },
-      { sprintNumber: 2, startDate: "2026-06-30", endDate: "2026-07-14", extended: false, status: "em_andamento" },
-      { sprintNumber: 3, startDate: "2026-07-15", endDate: "2026-07-29", extended: false, status: "nao_iniciada" }
-    ]
-  },
-  {
-    id: "proj_2",
-    title: "Módulo de Relatórios de Engenharia",
-    companyName: "Incorporadora Beta Ltda.",
-    projectNumber: "P-2026-0089",
-    requestingSector: "Planejamento e Orçamento",
-    requestDate: "2026-06-20",
-    planningStartDate: "2026-06-20",
-    planningEndDate: "2026-06-24",
-    devStartDate: "2026-06-25",
-    devEndDate: "2026-07-14",
-    revisions: [
-      { id: "rev_3", description: "Emissão inicial", author: "Mariana Costa", reviewer: "Gustavo Santos", date: "2026-06-22" }
+      { sprintNumber: 1, startDate: "2026-06-06", endDate: "2026-06-20", extended: false, status: "concluida" },
+      { sprintNumber: 2, startDate: "2026-06-21", endDate: "2026-07-05", extended: false, status: "concluida" }
     ],
-    hourValue: 100,
-    allocatedDevs: 3,
-    personas: [
+    goLiveDate: "2026-07-20",
+    hmlPublishDate: "2026-07-10",
+    hmlTestStartDate: "2026-07-12",
+    hmlSimulationDate: "2026-07-18",
+    assistedStart: "2026-07-21",
+    assistedDuration: 15,
+    assistedEnd: "2026-08-05",
+    actualDevEndDate: "2026-07-19",
+    actualHoursSpent: 42,
+    lessonsLearned: "A centralização do painel Go-Live reduziu a burocracia de alinhamento em 80%. Os desenvolvedores e QAs puderam alimentar a mesma fonte da verdade de bugs, otimizando o ciclo de correção. O simulador de ROI provou a viabilidade financeira da automação.",
+    bugs: [
       {
-        id: "per_3",
-        sector: "Chefe de Escritório",
-        objectives: "* Acompanhar o orçamento e custos acumulados das obras\n* Exportar relatórios analíticos consolidando 3 sistemas"
+        id: "bug_g_1",
+        environment: "HML",
+        screen: "Login/Autenticação",
+        reporter: "Aline Souza (QA)",
+        title: "Token expira precocemente",
+        description: "Sessão do usuário está sendo encerrada após 5 minutos de inatividade, ao invés de 1 hora conforme especificado.",
+        severity: "!!",
+        status: "Em Andamento",
+        published: "NÃO",
+        observation: "Ajustando parâmetro de TTL na integração com o Redis."
+      },
+      {
+        id: "bug_g_2",
+        environment: "HML",
+        screen: "Simulação ROI",
+        reporter: "Tiago Ramos (Dev)",
+        title: "Erro de arredondamento no payback",
+        description: "O cálculo de payback exibe 1.3333333 meses em vez de arredondar para 1.3.",
+        severity: "!",
+        status: "Concluído",
+        published: "SIM",
+        observation: "Aplicado método toFixed(1) no cálculo final de meses."
+      },
+      {
+        id: "bug_g_3",
+        environment: "PRD",
+        screen: "Dashboard Consolidado",
+        reporter: "Roberto Alves (Operador)",
+        title: "Exportação para CSV corrompe caracteres especiais",
+        description: "Ao exportar a tabela de bugs para Excel, letras com acentuação e cedilha ficam ilegíveis.",
+        severity: "!!",
+        status: "Concluído",
+        published: "SIM",
+        observation: "Adicionado Byte Order Mark (BOM) UTF-8 no início do arquivo CSV exportado."
       }
-    ],
-    approvers: "Romana (Gerente de Qualidade)",
-    currentScenarioUser: "Os gestores de planejamento precisam extrair relatórios manualmente em planilhas Excel, cruzando dados de 3 sistemas diferentes, o que leva cerca de 4 horas por semana por obra.",
-    currentScenarioDevs: "Não há um repositório centralizado de relatórios consolidados. Os dados estão espalhados em instâncias diferentes de bancos de dados. Precisamos criar uma View centralizadora que consolide o andamento físico-financeiro.",
-    toBeScenario: "Um painel integrado (Dashboard) com gráficos de pizza e barras, atualizado a cada hora, com possibilidade de exportação em PDF e Excel em menos de 10 segundos.",
-    businessRules: "1. Apenas usuários com permissão de 'Gestor de Planejamento' podem ver o custo total das obras.\n2. O tempo máximo aceitável para geração de relatórios de histórico completo é de 15 segundos.",
-    roiFrequency: 50,
-    roiTimeSaved: 30,
-    roiCostError: 150,
-    roiErrorRateBefore: 10,
-    roiErrorRateAfter: 0,
-    questionsAndAnswers: [
-      { id: "qa_2", question: "Os dados consolidados devem incluir obras inativas/finalizadas?", answer: "Sim, os relatórios históricos devem permitir filtrar por status da obra (Ativa, Pausada, Finalizada)." }
-    ],
-    tasks: [
-      { id: "t_org_2", category: "architecture", title: "Organização e planejamento do roadmap analítico e validação de KPIs (PERT)", hours: 11, optimisticHours: 8, mostLikelyHours: 10, pessimisticHours: 18, difficulty: "low", sprint: 1, completed: true },
-      { id: "t_6", category: "db", title: "Criação da View consolidada físico-financeira", hours: 12, optimisticHours: 8, mostLikelyHours: 12, pessimisticHours: 16, difficulty: "medium", sprint: 1, completed: true },
-      { id: "t_7", category: "backend", title: "Endpoint de agregação e cache de relatórios", hours: 16, optimisticHours: 12, mostLikelyHours: 15, pessimisticHours: 24, difficulty: "high", sprint: 1, completed: true },
-      { id: "t_8", category: "frontend", title: "Painel de gráficos e tabelas reativas", hours: 24, optimisticHours: 16, mostLikelyHours: 24, pessimisticHours: 32, difficulty: "medium", sprint: 2, completed: false },
-      { id: "t_9", category: "frontend", title: "Botões de exportação para Excel e PDF", hours: 8, optimisticHours: 4, mostLikelyHours: 8, pessimisticHours: 12, difficulty: "low", sprint: 2, completed: false }
-    ],
-    sprintsConfig: [
-      { sprintNumber: 1, startDate: "2026-06-15", endDate: "2026-06-29", extended: false, status: "concluida" },
-      { sprintNumber: 2, startDate: "2026-06-30", endDate: "2026-07-14", extended: false, status: "em_andamento" }
     ]
   }
 ];

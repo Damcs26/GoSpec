@@ -25,7 +25,19 @@ export async function fetchProjects() {
     localStorage.setItem('golive_projects', JSON.stringify(defaultProjects))
     return defaultProjects
   }
-  return JSON.parse(localData)
+
+  let projects = JSON.parse(localData)
+  projects = projects.filter(p => p.id !== 'proj_1' && p.id !== 'proj_2')
+
+  if (!projects.some(p => p.id === 'proj_golive_demo')) {
+    const demoProject = defaultProjects.find(p => p.id === 'proj_golive_demo')
+    if (demoProject) {
+      projects.push(demoProject)
+    }
+  }
+
+  localStorage.setItem('golive_projects', JSON.stringify(projects))
+  return projects
 }
 
 /**

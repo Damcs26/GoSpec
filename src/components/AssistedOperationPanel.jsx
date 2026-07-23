@@ -10,7 +10,8 @@ import {
   TrendingUp,
   Clock,
   HelpCircle,
-  FileText
+  FileText,
+  Sparkles
 } from 'lucide-react'
 
 //Formatação de Data Brasil
@@ -166,6 +167,88 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
     }
     onSaveProject(updatedProject)
   }
+
+  // Preenche todos os campos com dados fictícios para fins de teste
+  const handleFillTestData = () => {
+    const mockDates = {
+      goLiveDate: '2026-07-20',
+      hmlPublishDate: '2026-07-10',
+      hmlTestStartDate: '2026-07-12',
+      hmlSimulationDate: '2026-07-18',
+      assistedStart: '2026-07-21',
+      assistedDuration: 15,
+      assistedEnd: '2026-08-05',
+      actualDevEndDate: '2026-07-19',
+      actualHoursSpent: 42,
+      lessonsLearned: 'O processo de homologação transcorreu com alta participação do time de negócios. O ambiente de HML se mostrou estável, permitindo a detecção precoce de inconsistências no cálculo tributário. Para os próximos projetos, recomenda-se manter a mesma margem de contingência no cronograma.'
+    }
+
+    const mockRoiParams = {
+      roiFrequency: 120,
+      roiTimeSaved: 15,
+      roiCostError: 250,
+      roiErrorRateBefore: 8,
+      roiErrorRateAfter: 0.5
+    }
+
+    const mockBugs = [
+      {
+        id: 'bug_mock_1',
+        environment: 'HML',
+        screen: 'Login/Autenticação',
+        reporter: 'Aline Souza (QA)',
+        title: 'Token expira precocemente',
+        description: 'Sessão do usuário está sendo encerrada após 5 minutos de inatividade, ao invés de 1 hora conforme especificado.',
+        severity: '!!',
+        status: 'Em Andamento',
+        published: 'NÃO',
+        observation: 'Ajustando parâmetro de TTL na integração com o Redis.'
+      },
+      {
+        id: 'bug_mock_2',
+        environment: 'HML',
+        screen: 'Faturamento',
+        reporter: 'Tiago Ramos (Dev)',
+        title: 'Erro 500 ao calcular taxas',
+        description: 'Chamada para /api/taxes retorna status 500 se o cliente possuir endereço estrangeiro.',
+        severity: '!!!',
+        status: 'Não Iniciado',
+        published: 'NÃO',
+        observation: 'Bloqueante para liberação de homologação fiscal.'
+      },
+      {
+        id: 'bug_mock_3',
+        environment: 'PRD',
+        screen: 'Dashboard Consolidado',
+        reporter: 'Roberto Alves (Operador)',
+        title: 'Lentidão no carregamento inicial',
+        description: 'Painel principal demora mais de 5 segundos para renderizar os dados do mês atual.',
+        severity: '!',
+        status: 'Concluído',
+        published: 'SIM',
+        observation: 'Criado índice na tabela de transações. Tempo reduzido para 300ms.'
+      }
+    ]
+
+    setDates(mockDates)
+    setRoiParams(mockRoiParams)
+    setBugs(prev => {
+      const nonMockBugs = prev.filter(b => !b.id.startsWith('bug_mock_'))
+      return [...nonMockBugs, ...mockBugs]
+    })
+
+    const updatedProject = {
+      ...project,
+      ...mockDates,
+      ...mockRoiParams,
+      bugs: [
+        ...(project.bugs || []).filter(b => !b.id.startsWith('bug_mock_')),
+        ...mockBugs
+      ]
+    }
+    onSaveProject(updatedProject)
+  }
+
   //Exportador Excel
   const handleExportBugsToCSV = () => {
     if (!filteredBugs || filteredBugs.length === 0) {
@@ -272,35 +355,46 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
           <p className="text-xs text-slate-500 mt-0.5">Monitore os testes em HML, controle os bugs da operação assistida e feche as lições aprendidas.</p>
         </div>
 
-        {/* Tab switcher pills */}
-        <div className="flex p-1 bg-slate-900 border border-slate-850 rounded-xl gap-1 flex-wrap">
+        <div className="flex items-center gap-3 flex-wrap">
           <button
-            onClick={() => setActiveMode('hml')}
-            className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeMode === 'hml'
-              ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/10'
-              : 'text-slate-400 hover:text-slate-200'
-              }`}
+            onClick={handleFillTestData}
+            className="px-3.5 py-2 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/10 active:scale-95 border border-indigo-500/20"
+            title="Preencher todos os campos com dados de teste fictícios"
           >
-            🧪 Testes HML (Homologação)
+            <Sparkles className="w-3.5 h-3.5 text-indigo-200" />
+            Auto-Preencher Teste
           </button>
-          <button
-            onClick={() => setActiveMode('metrics')}
-            className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeMode === 'metrics'
-              ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/10'
-              : 'text-slate-400 hover:text-slate-200'
-              }`}
-          >
-            📊 Gerenciamento de Métricas
-          </button>
-          <button
-            onClick={() => setActiveMode('prd')}
-            className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeMode === 'prd'
-              ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/10'
-              : 'text-slate-400 hover:text-slate-200'
-              }`}
-          >
-            🚀 Operação Assistida PRD (Go-Live)
-          </button>
+
+          {/* Tab switcher pills */}
+          <div className="flex p-1 bg-slate-900 border border-slate-850 rounded-xl gap-1 flex-wrap">
+            <button
+              onClick={() => setActiveMode('hml')}
+              className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeMode === 'hml'
+                ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/10'
+                : 'text-slate-400 hover:text-slate-200'
+                }`}
+            >
+              🧪 Testes HML (Homologação)
+            </button>
+            <button
+              onClick={() => setActiveMode('metrics')}
+              className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeMode === 'metrics'
+                ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/10'
+                : 'text-slate-400 hover:text-slate-200'
+                }`}
+            >
+              📊 Gerenciamento de Métricas
+            </button>
+            <button
+              onClick={() => setActiveMode('prd')}
+              className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeMode === 'prd'
+                ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/10'
+                : 'text-slate-400 hover:text-slate-200'
+                }`}
+            >
+              🚀 Operação Assistida PRD (Go-Live)
+            </button>
+          </div>
         </div>
       </div>
 
