@@ -6,6 +6,7 @@ import { ProjectWizard } from './components/ProjectWizard'
 import { ProjectDashboard } from './components/ProjectDashboard'
 import { SpecDocumentView } from './components/SpecDocumentView'
 import { AssistedOperationPanel } from './components/AssistedOperationPanel'
+import { ManagementPanel } from './components/ManagementPanel'
 import { Toast } from './components/Toast'
 
 export default function App() {
@@ -180,6 +181,12 @@ export default function App() {
               )}
               {currentTab === 'document' && (
                 <SpecDocumentView project={activeProject} />
+              )}
+              {currentTab === 'management' && (
+                <ManagementPanel 
+                  project={activeProject} 
+                  onSaveProject={handleSaveProject} 
+                />
               )}
               {currentTab === 'assisted' && (
                 <AssistedOperationPanel 

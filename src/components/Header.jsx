@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Folder, ArrowLeft, Layers, ShieldAlert, FileText, Settings, Activity } from 'lucide-react'
+import { Folder, ArrowLeft, Layers, ShieldAlert, FileText, Settings, Activity, TrendingUp } from 'lucide-react'
 
 export function Header({ 
   currentTab, 
@@ -29,6 +29,7 @@ export function Header({
     { id: 'dashboard', label: 'Dashboard & Sprints', icon: <Layers className="w-3.5 h-3.5" /> },
     { id: 'wizard', label: 'Especificar Requisitos', icon: <ShieldAlert className="w-3.5 h-3.5" /> },
     { id: 'document', label: 'Plano de Engenharia (Documento)', icon: <FileText className="w-3.5 h-3.5" /> },
+    { id: 'management', label: 'Custos & Viabilidade', icon: <TrendingUp className="w-3.5 h-3.5" /> },
     { id: 'assisted', label: 'Operação Assistida & HML', icon: <Activity className="w-3.5 h-3.5" /> }
   ]
 

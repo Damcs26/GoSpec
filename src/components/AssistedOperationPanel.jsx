@@ -44,13 +44,14 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
     lessonsLearned: ''
   })
 
-  // Local state for ROI parameters
+  // Local state for Business Case & Viabilidade
   const [roiParams, setRoiParams] = useState({
-    roiFrequency: 50,
-    roiTimeSaved: 30,
+    roiHoursSpentBefore: 100,
+    roiOperatorHourRate: 60,
+    roiHoursSpentAfter: 20,
     roiCostError: 150,
     roiErrorRateBefore: 10,
-    roiErrorRateAfter: 0
+    roiErrorRateAfter: 1
   })
 
   // Sync state with project data when it loads/changes
@@ -70,11 +71,12 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
         lessonsLearned: project.lessonsLearned || ''
       })
       setRoiParams({
-        roiFrequency: project.roiFrequency !== undefined ? parseFloat(project.roiFrequency) : 50,
-        roiTimeSaved: project.roiTimeSaved !== undefined ? parseFloat(project.roiTimeSaved) : 30,
+        roiHoursSpentBefore: project.roiHoursSpentBefore !== undefined ? parseFloat(project.roiHoursSpentBefore) : (project.roiTimeSaved !== undefined ? parseFloat(project.roiTimeSaved) : 100),
+        roiOperatorHourRate: project.roiOperatorHourRate !== undefined ? parseFloat(project.roiOperatorHourRate) : 60,
+        roiHoursSpentAfter: project.roiHoursSpentAfter !== undefined ? parseFloat(project.roiHoursSpentAfter) : 20,
         roiCostError: project.roiCostError !== undefined ? parseFloat(project.roiCostError) : 150,
         roiErrorRateBefore: project.roiErrorRateBefore !== undefined ? parseFloat(project.roiErrorRateBefore) : 10,
-        roiErrorRateAfter: project.roiErrorRateAfter !== undefined ? parseFloat(project.roiErrorRateAfter) : 0
+        roiErrorRateAfter: project.roiErrorRateAfter !== undefined ? parseFloat(project.roiErrorRateAfter) : 1
       })
     }
   }, [project])
@@ -182,13 +184,14 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
       actualHoursSpent: 42,
       lessonsLearned: 'O processo de homologação transcorreu com alta participação do time de negócios. O ambiente de HML se mostrou estável, permitindo a detecção precoce de inconsistências no cálculo tributário. Para os próximos projetos, recomenda-se manter a mesma margem de contingência no cronograma.'
     }
-    //Preenchimento do ROI
+    //Preenchimento do Business Case
     const mockRoiParams = {
-      roiFrequency: 120,
-      roiTimeSaved: 15,
-      roiCostError: 250,
-      roiErrorRateBefore: 8,
-      roiErrorRateAfter: 0.5
+      roiHoursSpentBefore: 120,
+      roiOperatorHourRate: 75,
+      roiHoursSpentAfter: 30,
+      roiCostError: 200,
+      roiErrorRateBefore: 15,
+      roiErrorRateAfter: 2
     }
 
     const mockBugs = [
@@ -319,15 +322,22 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
     }
   }
 
-  // ROI calculations
+  // Business Case & Viabilidade calculations
   const hourVal = parseFloat(project.hourValue) || 120
   const devCost = (parseFloat(dates.actualHoursSpent) || totalPlannedHours) * hourVal
-  const operatorHourVal = hourVal * 0.5 // operator cost
 
-  const monthlyTimeSavings = ((parseFloat(roiParams.roiTimeSaved || 0) * parseFloat(roiParams.roiFrequency || 0)) / 60) * operatorHourVal
-  const monthlyLossPrevented = ((parseFloat(roiParams.roiErrorRateBefore || 0) - parseFloat(roiParams.roiErrorRateAfter || 0)) / 100) * parseFloat(roiParams.roiFrequency || 0) * parseFloat(roiParams.roiCostError || 0)
+  // AS IS Costs
+  const costTimeBefore = (parseFloat(roiParams.roiHoursSpentBefore || 0) * parseFloat(roiParams.roiOperatorHourRate || 0))
+  const costErrorBefore = (parseFloat(roiParams.roiErrorRateBefore || 0) * parseFloat(roiParams.roiCostError || 0))
+  const totalCostBefore = costTimeBefore + costErrorBefore
 
-  const monthlyGains = monthlyTimeSavings + monthlyLossPrevented
+  // TO BE Costs
+  const costTimeAfter = (parseFloat(roiParams.roiHoursSpentAfter || 0) * parseFloat(roiParams.roiOperatorHourRate || 0))
+  const costErrorAfter = (parseFloat(roiParams.roiErrorRateAfter || 0) * parseFloat(roiParams.roiCostError || 0))
+  const totalCostAfter = costTimeAfter + costErrorAfter
+
+  // Gains & Payback
+  const monthlyGains = Math.max(0, totalCostBefore - totalCostAfter)
   const annualGains = monthlyGains * 12
   const roiPercent = devCost > 0 ? Math.round(((annualGains - devCost) / devCost) * 100) : 0
   const paybackMonths = monthlyGains > 0 ? (devCost / monthlyGains).toFixed(1) : 'N/A'
@@ -375,15 +385,6 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
                 }`}
             >
               🧪 Testes HML (Homologação)
-            </button>
-            <button
-              onClick={() => setActiveMode('metrics')}
-              className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeMode === 'metrics'
-                ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/10'
-                : 'text-slate-400 hover:text-slate-200'
-                }`}
-            >
-              📊 Gerenciamento de Métricas
             </button>
             <button
               onClick={() => setActiveMode('prd')}
@@ -446,204 +447,6 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
                   </div>
                 </div>
               </div>
-            )}
-
-            {activeMode === 'metrics' && (
-              <>
-                {/* PRD Metrics */}
-                <div className="lg:col-span-4 bg-slate-900/40 border border-slate-850 rounded-2xl p-5 flex flex-col justify-between gap-4">
-                  <div className="space-y-4">
-                    <h4 className="text-xs font-bold text-white uppercase tracking-wider border-b border-slate-800 pb-2 flex items-center gap-1.5">
-                      <TrendingUp className="w-4 h-4 text-emerald-400" />
-                      Métricas de Fechamento & Assertividade
-                    </h4>
-
-                    <div className="space-y-3 text-xs">
-                      <div>
-                        <label className="block text-slate-400 mb-1 font-semibold">Término Real do Desenvolvimento</label>
-                        <input
-                          type="date"
-                          value={dates.actualDevEndDate}
-                          onChange={(e) => handleDateChange('actualDevEndDate', e.target.value)}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white font-mono text-center focus:outline-none focus:border-emerald-500"
-                        />
-                        <div className="mt-1.5 flex justify-between text-[10px]">
-                          <span className="text-slate-500 font-mono">Desvio de Prazo:</span>
-                          <span className={`font-bold font-mono ${dateDelayColor}`}>{dateDelayText}</span>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-slate-400 mb-1 font-semibold">Tempo Real Gasto (Total Horas)</label>
-                        <input
-                          type="number"
-                          min="0"
-                          value={dates.actualHoursSpent}
-                          onChange={(e) => handleDateChange('actualHoursSpent', e.target.value)}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white font-mono text-center focus:outline-none focus:border-emerald-500"
-                        />
-                        <div className="mt-2 p-2 bg-slate-950/60 rounded-lg border border-slate-900 flex justify-between items-center text-[10px]">
-                          <span>Planejado: <b>{totalPlannedHours}h</b></span>
-                          <span>Real: <b>{dates.actualHoursSpent}h</b></span>
-                        </div>
-                      </div>
-
-                      <div className="bg-slate-950/80 border border-slate-905 rounded-xl p-3 flex items-center justify-between">
-                        <span className="text-[10px] text-slate-500 font-semibold">Assertividade de Estimativa:</span>
-                        <span className={`text-sm font-extrabold font-mono ${assertivenessIndex >= 85 ? 'text-emerald-400' : assertivenessIndex >= 70 ? 'text-amber-400' : 'text-rose-400'
-                          }`}>
-                          {assertivenessIndex}%
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={handleSaveCronograma}
-                    className="w-full bg-slate-900 border border-slate-800 hover:border-slate-700 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95"
-                  >
-                    <Save className="w-4 h-4" />
-                    Salvar Horas Executadas
-                  </button>
-                </div>
-
-                {/* PRD ROI Simulator */}
-                <div className="lg:col-span-4 bg-slate-900/40 border border-slate-850 rounded-2xl p-5 flex flex-col justify-between gap-4">
-                  <div className="space-y-4">
-                    <h4 className="text-xs font-bold text-white uppercase tracking-wider border-b border-slate-800 pb-2 flex items-center gap-1.5">
-                      <Activity className="w-4 h-4 text-emerald-400" />
-                      Simulação de Ganhos & ROI
-                    </h4>
-
-                    <div className="space-y-3 text-xs">
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="block text-slate-400 mb-1 font-semibold" title="Frequência Mensal de ocorrência da atividade">Frequência/mês</label>
-                          <input
-                            type="number"
-                            min="0"
-                            value={roiParams.roiFrequency}
-                            onChange={(e) => handleRoiParamChange('roiFrequency', e.target.value)}
-                            onBlur={() => handleSaveRoiParams()}
-                            className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-white font-mono text-center focus:outline-none focus:border-emerald-500 text-xs font-bold"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-slate-400 mb-1 font-semibold" title="Tempo economizado por cada processo em minutos">Min. Salvos/Proc</label>
-                          <input
-                            type="number"
-                            min="0"
-                            value={roiParams.roiTimeSaved}
-                            onChange={(e) => handleRoiParamChange('roiTimeSaved', e.target.value)}
-                            onBlur={() => handleSaveRoiParams()}
-                            className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-white font-mono text-center focus:outline-none focus:border-emerald-500 text-xs font-bold"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="block text-slate-400 mb-1 font-semibold" title="Taxa histórica de falhas/erros sem o sistema">% Erro AS IS</label>
-                          <input
-                            type="number"
-                            min="0"
-                            max="100"
-                            value={roiParams.roiErrorRateBefore}
-                            onChange={(e) => handleRoiParamChange('roiErrorRateBefore', e.target.value)}
-                            onBlur={() => handleSaveRoiParams()}
-                            className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-white font-mono text-center focus:outline-none focus:border-emerald-500 text-xs font-bold"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-slate-400 mb-1 font-semibold" title="Taxa esperada de falhas/erros com o novo sistema">% Erro TO BE</label>
-                          <input
-                            type="number"
-                            min="0"
-                            max="100"
-                            value={roiParams.roiErrorRateAfter}
-                            onChange={(e) => handleRoiParamChange('roiErrorRateAfter', e.target.value)}
-                            onBlur={() => handleSaveRoiParams()}
-                            className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-white font-mono text-center focus:outline-none focus:border-emerald-500 text-xs font-bold"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-slate-400 mb-1 font-semibold" title="Custo financeiro unitário caso um erro aconteça no campo">Custo Unitário de um Erro (R$)</label>
-                        <input
-                          type="number"
-                          min="0"
-                          value={roiParams.roiCostError}
-                          onChange={(e) => handleRoiParamChange('roiCostError', e.target.value)}
-                          onBlur={() => handleSaveRoiParams()}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-white font-mono text-center focus:outline-none focus:border-emerald-500 text-xs font-bold"
-                        />
-                      </div>
-
-                      {/* Calculations breakdown */}
-                      <div className="p-2.5 bg-slate-950/80 border border-slate-900 rounded-xl space-y-1 font-mono text-[9px] text-slate-400 leading-normal">
-                        <div className="flex justify-between">
-                          <span>Custo Dev:</span>
-                          <span className="text-white font-bold">R$ {devCost.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Economia/mês:</span>
-                          <span className="text-emerald-400 font-bold">R$ {monthlyGains.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                        </div>
-                        <div className="flex justify-between border-t border-slate-900 pt-1">
-                          <span>Payback:</span>
-                          <span className="text-amber-400 font-extrabold">{paybackMonths} {paybackMonths === '1.0' || paybackMonths === '1' ? 'mês' : 'meses'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>ROI (12 meses):</span>
-                          <span className={`font-extrabold ${roiPercent >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                            {roiPercent >= 0 ? `+${roiPercent}` : roiPercent}%
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      handleSaveRoiParams()
-                    }}
-                    className="w-full bg-slate-900 border border-slate-800 hover:border-slate-700 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95"
-                  >
-                    <Save className="w-4 h-4" />
-                    Salvar ROI
-                  </button>
-                </div>
-
-                {/* PRD Lessons Learned */}
-                <div className="lg:col-span-4 bg-slate-900/40 border border-slate-850 rounded-2xl p-5 flex flex-col justify-between gap-4">
-                  <div className="space-y-4 flex-1 flex flex-col">
-                    <h4 className="text-xs font-bold text-white uppercase tracking-wider border-b border-slate-800 pb-2 flex items-center gap-1.5">
-                      <FileText className="w-4 h-4 text-emerald-400" />
-                      Lições Aprendidas do Projeto
-                    </h4>
-
-                    <div className="text-xs flex-1 flex flex-col justify-start">
-                      <label className="block text-slate-400 mb-1 font-semibold">Anotações de Fechamento</label>
-                      <textarea
-                        value={dates.lessonsLearned}
-                        onChange={(e) => handleDateChange('lessonsLearned', e.target.value)}
-                        placeholder="Quais foram os principais aprendizados técnicos ou de negócio? O que podemos melhorar nas estimativas dos próximos projetos?"
-                        rows={6}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-slate-200 placeholder-slate-700 focus:outline-none focus:border-emerald-500 leading-normal flex-1 text-xs"
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={handleSaveCronograma}
-                    className="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-955 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 shadow-md shadow-emerald-500/10"
-                  >
-                    <Save className="w-4 h-4" />
-                    Salvar Fechamento & Lições
-                  </button>
-                </div>
-              </>
             )}
 
             {activeMode === 'prd' && (

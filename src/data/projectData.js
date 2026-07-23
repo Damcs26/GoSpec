@@ -33,11 +33,12 @@ export const defaultProjects = [
     currentScenarioDevs: "Não há um local único para registrar pendências de homologação. Os cronogramas de implantação são salvos em arquivos de texto soltos, e o cálculo de assertividade das estimativas é feito manualmente no fim de cada trimestre.",
     toBeScenario: "Criar um painel unificado (GoSpec Board) contendo Cronograma de Homologação, Métricas de Fechamento de Desenvolvimento, Simulador de ROI Financeiro e uma planilha reativa de controle de bugs integrada por ambiente (HML/PRD).",
     businessRules: "1. A data estimada de término do Go-Live é calculada somando o Início da Operação Assistida e a Duração estimada em dias.\n2. O índice de assertividade deve decair proporcionalmente ao desvio entre as horas reais gastas e o total de horas planejadas nas tarefas das sprints.\n3. O simulador de ROI deve exibir ganhos anuais e estimar o tempo de payback com base no custo de desenvolvimento e economia gerada.",
-    roiFrequency: 120,
-    roiTimeSaved: 15,
-    roiCostError: 250,
-    roiErrorRateBefore: 8,
-    roiErrorRateAfter: 0.5,
+    roiHoursSpentBefore: 120,
+    roiOperatorHourRate: 75,
+    roiHoursSpentAfter: 30,
+    roiCostError: 200,
+    roiErrorRateBefore: 15,
+    roiErrorRateAfter: 2,
     questionsAndAnswers: [
       { id: "qa_g1", question: "Como os bugs são diferenciados por ambiente?", answer: "Através da propriedade 'environment', que é definida como 'HML' ou 'PRD' de acordo com a aba selecionada no painel." },
       { id: "qa_g2", question: "Os dados de ROI são salvos automaticamente?", answer: "Sim, ao desfocar (onBlur) de qualquer campo do simulador de ROI, os parâmetros são atualizados e salvos no banco local." }
