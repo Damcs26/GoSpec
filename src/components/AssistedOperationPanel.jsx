@@ -182,7 +182,7 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
       actualHoursSpent: 42,
       lessonsLearned: 'O processo de homologação transcorreu com alta participação do time de negócios. O ambiente de HML se mostrou estável, permitindo a detecção precoce de inconsistências no cálculo tributário. Para os próximos projetos, recomenda-se manter a mesma margem de contingência no cronograma.'
     }
-
+    //Preenchimento do ROI
     const mockRoiParams = {
       roiFrequency: 120,
       roiTimeSaved: 15,
@@ -229,7 +229,7 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
         observation: 'Criado índice na tabela de transações. Tempo reduzido para 300ms.'
       }
     ]
-
+    //Datas de homolgação e go live
     setDates(mockDates)
     setRoiParams(mockRoiParams)
     setBugs(prev => {
