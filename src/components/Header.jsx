@@ -25,6 +25,103 @@ export function Header({
 
   const activeProject = projects.find(p => p.id === activeProjectId)
 
+  const getTabStatus = (tabId) => {
+    if (!activeProject) return 'empty'
+    
+    switch (tabId) {
+      case 'dashboard': {
+        const p = activeProject
+        const fields = [p.description, p.leader, p.health, p.hourValue]
+        const filledCount = fields.filter(f => f !== undefined && f !== null && String(f).trim() !== '').length
+        
+        const hasTasks = p.tasks && p.tasks.length > 0
+        const hasSprints = p.sprints && p.sprints.length > 0
+        
+        const totalChecks = fields.length + 2
+        const actualFilled = filledCount + (hasTasks ? 1 : 0) + (hasSprints ? 1 : 0)
+        
+        if (actualFilled === 0) return 'empty'
+        if (actualFilled === totalChecks) return 'complete'
+        return 'partial'
+      }
+      case 'wizard': {
+        const p = activeProject
+        const hasPersonas = p.personas && p.personas.length > 0
+        const hasRules = p.businessRules && p.businessRules.length > 0
+        const hasStories = p.userStories && p.userStories.length > 0
+        
+        const count = (hasPersonas ? 1 : 0) + (hasRules ? 1 : 0) + (hasStories ? 1 : 0)
+        
+        if (count === 0) return 'empty'
+        if (count === 3) return 'complete'
+        return 'partial'
+      }
+      case 'document': {
+        const p = activeProject
+        const hasPersonas = p.personas && p.personas.length > 0
+        const hasRules = p.businessRules && p.businessRules.length > 0
+        const hasStories = p.userStories && p.userStories.length > 0
+        
+        const count = (hasPersonas ? 1 : 0) + (hasRules ? 1 : 0) + (hasStories ? 1 : 0)
+        
+        if (count === 0) return 'empty'
+        if (count === 3) return 'complete'
+        return 'partial'
+      }
+      case 'management': {
+        const p = activeProject
+        const fields = [
+          p.roiHoursSpentBefore,
+          p.roiOperatorHourRate,
+          p.roiHoursSpentAfter,
+          p.roiCostError,
+          p.roiErrorRateBefore,
+          p.roiErrorRateAfter,
+          p.actualDevEndDate,
+          p.actualHoursSpent,
+          p.lessonsLearned
+        ]
+        const filledCount = fields.filter(f => f !== undefined && f !== null && String(f).trim() !== '').length
+        
+        if (filledCount === 0) return 'empty'
+        if (filledCount === fields.length) return 'complete'
+        return 'partial'
+      }
+      case 'assisted': {
+        const p = activeProject
+        const fields = [
+          p.hmlPublishDate,
+          p.hmlTestStartDate,
+          p.hmlSimulationDate,
+          p.prdGoLiveDate,
+          p.prdAssistedStartDate,
+          p.prdAssistedEndDate
+        ]
+        const filledCount = fields.filter(f => f !== undefined && f !== null && String(f).trim() !== '').length
+        const hasBugs = p.bugs && p.bugs.length > 0
+        
+        const totalChecks = fields.length + 1
+        const actualFilled = filledCount + (hasBugs ? 1 : 0)
+        
+        if (actualFilled === 0) return 'empty'
+        if (actualFilled === totalChecks) return 'complete'
+        return 'partial'
+      }
+      default:
+        return 'empty'
+    }
+  }
+
+  const renderStatusDot = (status) => {
+    if (status === 'complete') {
+      return <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse" title="100% Preenchido" />
+    }
+    if (status === 'partial') {
+      return <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" title="Incompleto / Pendente" />
+    }
+    return <span className="w-1.5 h-1.5 rounded-full bg-slate-700 inline-block" title="Vazio / Não Preenchido" />
+  }
+
   const tabs = [
     { id: 'dashboard', label: 'Dashboard & Sprints', icon: <Layers className="w-3.5 h-3.5" /> },
     { id: 'wizard', label: 'Especificar Requisitos', icon: <ShieldAlert className="w-3.5 h-3.5" /> },
@@ -93,18 +190,35 @@ export function Header({
             <div className="flex p-1 bg-slate-950 rounded-xl border border-slate-800 gap-1 w-full sm:w-auto overflow-x-auto">
               {tabs.map((tab) => {
                 const isActive = currentTab === tab.id
+                const status = getTabStatus(tab.id)
+                let tabClass = ''
+
+                if (isActive) {
+                  if (status === 'complete') {
+                    tabClass = 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/10 border border-emerald-400/20'
+                  } else if (status === 'partial') {
+                    tabClass = 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/10 border border-amber-400/20'
+                  } else {
+                    tabClass = 'bg-slate-800 text-white shadow-md border border-slate-700/50'
+                  }
+                } else {
+                  if (status === 'complete') {
+                    tabClass = 'border border-emerald-500/20 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/5 bg-slate-900/20'
+                  } else if (status === 'partial') {
+                    tabClass = 'border border-amber-500/20 text-amber-400 hover:text-amber-300 hover:bg-amber-500/5 bg-slate-900/20'
+                  } else {
+                    tabClass = 'border border-transparent text-slate-400 hover:text-slate-200'
+                  }
+                }
                 return (
                   <button
                     key={tab.id}
                     onClick={() => onTabChange(tab.id)}
-                    className={`px-3 py-2 text-xs font-bold rounded-lg transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap ${
-                      isActive
-                        ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/10'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
+                    className={`px-3 py-2 text-xs font-bold rounded-lg transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap ${tabClass}`}
                   >
                     {tab.icon}
                     {tab.label}
+                    {renderStatusDot(status)}
                   </button>
                 )
               })}
