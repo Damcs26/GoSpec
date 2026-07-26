@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+.env.local
+.DS_Store
+calculo_roi.md
+backup_and_reset.js
+programming_practices_assessment.md

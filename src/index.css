@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  /* Custom scrollbar style for lists */
+  .custom-scroll::-webkit-scrollbar {
+    width: 5px;
+  }
+  .custom-scroll::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.4);
+  }
+  .custom-scroll::-webkit-scrollbar-thumb {
+    background: rgba(245, 158, 11, 0.2);
+    border-radius: 999px;
+  }
+  .custom-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(245, 158, 11, 0.4);
+  }
+}
+
+html {
+  font-size: calc(16px * var(--font-scale, 1.1)) !important;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  overflow-x: hidden;
+}
+
+/* Overrides para que as classes absolutas em pixels do Tailwind escalem proporcionalmente */
+.text-\[8px\] { font-size: calc(8px * var(--font-scale, 1.1)) !important; }
+.text-\[9px\] { font-size: calc(9px * var(--font-scale, 1.1)) !important; }
+.text-\[10px\] { font-size: calc(10px * var(--font-scale, 1.1)) !important; }
+.text-\[11px\] { font-size: calc(11px * var(--font-scale, 1.1)) !important; }
+.text-\[12px\] { font-size: calc(12px * var(--font-scale, 1.1)) !important; }
+.text-\[13px\] { font-size: calc(13px * var(--font-scale, 1.1)) !important; }
+.text-\[14px\] { font-size: calc(14px * var(--font-scale, 1.1)) !important; }
+.text-\[15px\] { font-size: calc(15px * var(--font-scale, 1.1)) !important; }
+.text-\[16px\] { font-size: calc(16px * var(--font-scale, 1.1)) !important; }
+.text-\[18px\] { font-size: calc(18px * var(--font-scale, 1.1)) !important; }
+.text-\[20px\] { font-size: calc(20px * var(--font-scale, 1.1)) !important; }
+.text-\[24px\] { font-size: calc(24px * var(--font-scale, 1.1)) !important; }
