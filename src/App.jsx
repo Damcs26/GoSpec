@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import * as api from './services/api'
 import { Header } from './components/Header'
-import { ConsolidatedDashboard } from './components/ConsolidatedDashboard'
+import { Sidebar } from './components/Sidebar'
+import { MasterManagementPanel } from './components/MasterManagementPanel'
 import { ProjectWizard } from './components/ProjectWizard'
 import { ProjectDashboard } from './components/ProjectDashboard'
 import { SpecDocumentView } from './components/SpecDocumentView'
@@ -115,11 +116,28 @@ export default function App() {
     }
   }
 
+  const handleSaveAllProjects = async (updatedProjs) => {
+    try {
+      const promises = updatedProjs.map(p => api.updateProject(p))
+      const savedProjs = await Promise.all(promises)
+      setProjects(prev => {
+        let updated = [...prev]
+        savedProjs.forEach(saved => {
+          updated = updated.map(p => p.id === saved.id ? saved : p)
+        })
+        return updated
+      })
+      triggerToast('Todos os projetos foram salvos com sucesso!', 'success')
+    } catch (err) {
+      triggerToast('Erro ao realizar salvamento consolidado', 'warning')
+    }
+  }
+
   // Buscamos o objeto do projeto ativo dentro do array usando o método helper .find()
   const activeProject = projects.find(p => p.id === activeProjectId)
 
   return (
-    <div className="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased">
+    <div className="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased h-screen overflow-hidden">
       {/* Componente Toast para mostrar as mensagens na tela de forma amigável */}
       <Toast
         message={toast.message}
@@ -137,94 +155,107 @@ export default function App() {
         onSelectProject={handleSelectProject}
       />
 
-      {/* Área principal do conteúdo com renderização condicional */}
-      <main className="flex-1 max-w-[1600px] w-full mx-auto p-4 md:p-6 flex flex-col min-h-0">
-        {!activeProjectId ? (
-          <ConsolidatedDashboard
-            projects={projects}
-            onSelectProject={handleSelectProject}
-            onCreateProject={handleCreateProject}
-          />
-        ) : !activeProject ? (
-          <div className="text-slate-500 text-center py-10 font-medium bg-slate-950 border border-slate-800 rounded-2xl p-6">
-            Carregando dados do projeto...
-          </div>
-        ) : (
-          <div className="flex-1 flex flex-col min-h-0">
-            {/* Ações rápidas do projeto ativo (excluir ou gerenciar devs) */}
-            <div className="flex justify-between items-center mb-4 flex-wrap gap-4 text-xs flex-shrink-0 bg-slate-950 border border-slate-800 p-4 rounded-2xl">
-              <div className="flex items-center gap-6 flex-wrap">
-                <span className="text-slate-400 font-mono">
-                  Responsável Técnico: <b className="text-white">{activeProject.revisions?.[activeProject.revisions.length - 1]?.author || 'Não especificado'}</b>
-                </span>
-                
-                <span className="text-slate-400 font-mono">
-                  Fim Testes HML: <b className="text-purple-400">{formatDateToBR(activeProject.hmlSimulationDate)}</b>
-                </span>
+      {/* Main Layout containing Sidebar and content workspace */}
+      <div className="flex-1 flex min-h-0 w-full overflow-hidden">
+        {/* Sidebar */}
+        <Sidebar
+          projects={projects}
+          activeProjectId={activeProjectId}
+          onSelectProject={handleSelectProject}
+        />
 
-                <span className="text-slate-400 font-mono">
-                  Data Go-Live: <b className="text-amber-400">{formatDateToBR(activeProject.goLiveDate)}</b>
+        {/* Content Area */}
+        <div className="flex-1 flex flex-col min-h-0 bg-slate-900 overflow-hidden">
+          <main className="flex-1 p-4 md:p-6 flex flex-col min-h-0 overflow-y-auto">
+            {!activeProjectId ? (
+              <MasterManagementPanel
+                projects={projects}
+                onSelectProject={handleSelectProject}
+                onCreateProject={handleCreateProject}
+                onSaveAllProjects={handleSaveAllProjects}
+              />
+            ) : !activeProject ? (
+              <div className="text-slate-500 text-center py-10 font-medium bg-slate-950 border border-slate-800 rounded-2xl p-6">
+                Carregando dados do projeto...
+              </div>
+            ) : (
+              <div className="flex-1 flex flex-col min-h-0">
+                {/* Ações rápidas do projeto ativo (excluir ou gerenciar devs) */}
+                <div className="flex justify-between items-center mb-4 flex-wrap gap-4 text-xs flex-shrink-0 bg-slate-950 border border-slate-800 p-4 rounded-2xl">
+                  <div className="flex items-center gap-6 flex-wrap">
+                    <span className="text-slate-400 font-mono">
+                      Responsável Técnico: <b className="text-white">{activeProject.revisions?.[activeProject.revisions.length - 1]?.author || 'Não especificado'}</b>
+                    </span>
+                    
+                    <span className="text-slate-400 font-mono">
+                      Fim Testes HML: <b className="text-purple-400">{formatDateToBR(activeProject.hmlSimulationDate)}</b>
+                    </span>
+
+                    <span className="text-slate-400 font-mono">
+                      Data Go-Live: <b className="text-amber-400">{formatDateToBR(activeProject.goLiveDate)}</b>
+                    </span>
+                  </div>
+                  
+                  <button
+                    onClick={() => handleDeleteProject(activeProject.id)}
+                    className="text-rose-400 hover:text-rose-500 font-semibold flex items-center gap-1 active:scale-95 transition-all bg-rose-500/5 hover:bg-rose-500/10 border border-rose-500/15 px-2.5 py-1.5 rounded-xl"
+                  >
+                    Excluir Projeto
+                  </button>
+                </div>
+
+                {/* Renderização condicional: dependendo da aba selecionada, renderizamos o componente certo */}
+                <div className="flex-1 flex flex-col min-h-0">
+                  {currentTab === 'dashboard' && (
+                    <ProjectDashboard project={activeProject} onSaveProject={handleSaveProject} />
+                  )}
+                  {currentTab === 'wizard' && (
+                    <ProjectWizard 
+                      project={activeProject} 
+                      onSaveProject={handleSaveProject} 
+                    />
+                  )}
+                  {currentTab === 'document' && (
+                    <SpecDocumentView project={activeProject} />
+                  )}
+                  {currentTab === 'management' && (
+                    <ManagementPanel 
+                      project={activeProject} 
+                      onSaveProject={handleSaveProject} 
+                    />
+                  )}
+                  {currentTab === 'assisted' && (
+                    <AssistedOperationPanel 
+                      project={activeProject} 
+                      onSaveProject={handleSaveProject} 
+                    />
+                  )}
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* Rodapé da página com os créditos e botão de reset geral */}
+          <footer className="border-t border-slate-800 bg-slate-950 px-6 py-4 text-center text-xs text-slate-500 flex-shrink-0">
+            <div className="w-full flex flex-col sm:flex-row justify-between items-center gap-4">
+              <p>© 2026 Plataforma de Engenharia Integrada. Todos os direitos reservados.</p>
+              <div className="flex items-center gap-4">
+                <button 
+                  onClick={handleResetProjects} 
+                  className="text-[11px] text-slate-500 hover:text-amber-400 font-semibold flex items-center gap-1 transition-all"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Restaurar Fábrica (Redefinir Tudo)
+                </button>
+                <span className="flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  Sincronização Ativa (LocalStorage)
                 </span>
               </div>
-              
-              <button
-                onClick={() => handleDeleteProject(activeProject.id)}
-                className="text-rose-400 hover:text-rose-500 font-semibold flex items-center gap-1 active:scale-95 transition-all bg-rose-500/5 hover:bg-rose-500/10 border border-rose-500/15 px-2.5 py-1.5 rounded-xl"
-              >
-                Excluir Projeto
-              </button>
             </div>
-
-            {/* Renderização condicional: dependendo da aba selecionada, renderizamos o componente certo */}
-            <div className="flex-1 flex flex-col min-h-0">
-              {currentTab === 'dashboard' && (
-                <ProjectDashboard project={activeProject} onSaveProject={handleSaveProject} />
-              )}
-              {currentTab === 'wizard' && (
-                <ProjectWizard 
-                  project={activeProject} 
-                  onSaveProject={handleSaveProject} 
-                />
-              )}
-              {currentTab === 'document' && (
-                <SpecDocumentView project={activeProject} />
-              )}
-              {currentTab === 'management' && (
-                <ManagementPanel 
-                  project={activeProject} 
-                  onSaveProject={handleSaveProject} 
-                />
-              )}
-              {currentTab === 'assisted' && (
-                <AssistedOperationPanel 
-                  project={activeProject} 
-                  onSaveProject={handleSaveProject} 
-                />
-              )}
-            </div>
-          </div>
-        )}
-      </main>
-
-      {/* Rodapé da página com os créditos e botão de reset geral */}
-      <footer className="border-t border-slate-800 bg-slate-950 px-6 py-6 mt-12 text-center text-xs text-slate-500 flex-shrink-0">
-        <div className="max-w-[1600px] w-full mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
-          <p>© 2026 Plataforma de Engenharia Integrada. Todos os direitos reservados.</p>
-          <div className="flex items-center gap-4">
-            <button 
-              onClick={handleResetProjects} 
-              className="text-[11px] text-slate-500 hover:text-amber-400 font-semibold flex items-center gap-1 transition-all"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              Restaurar Fábrica (Redefinir Tudo)
-            </button>
-            <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              Sincronização Ativa (LocalStorage)
-            </span>
-          </div>
+          </footer>
         </div>
-      </footer>
+      </div>
     </div>
   )
 }

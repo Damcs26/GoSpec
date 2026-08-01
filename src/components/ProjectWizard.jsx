@@ -857,17 +857,24 @@ Retorne estritamente um array JSON contendo 3 objetos, no formato abaixo (não r
             const isCurrent = step === stepNum
             const isDone = step > stepNum
             return (
-              <div
+              <button
                 key={lbl}
-                className={`flex-1 text-center border-b-2 pb-2 transition-all font-semibold ${isCurrent
+                type="button"
+                onClick={() => {
+                  if (step === 2) {
+                    saveStep2Data()
+                  }
+                  setStep(stepNum)
+                }}
+                className={`flex-1 text-center border-b-2 pb-2 transition-all font-semibold focus:outline-none ${isCurrent
                   ? 'border-amber-500 text-amber-400 font-bold'
                   : isDone
-                    ? 'border-emerald-500 text-emerald-400'
-                    : 'border-slate-850 text-slate-500'
+                    ? 'border-emerald-500/60 text-emerald-450 hover:border-emerald-400 hover:text-emerald-300'
+                    : 'border-slate-850 text-slate-500 hover:border-slate-750 hover:text-slate-350'
                   }`}
               >
                 Passo {stepNum}: {lbl}
-              </div>
+              </button>
             )
           })}
         </div>

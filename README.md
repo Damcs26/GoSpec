@@ -1,6 +1,6 @@
 # ⚙️ Sistema de Geração e Acompanhamento de Especificações Técnicas de Projetos (React + Vite)
 
-Este repositório contém uma plataforma integrada para gestão de múltiplos projetos de engenharia de software e geração guiada de especificações técnicas (plano de engenharia + alinhamento de PMO), suportando controle ágil de sprints e simulação de protótipo de tela.
+Este repositório contém uma plataforma integrada para gestão de múltiplos projetos de engenharia de software e geração guiada de especificações técnicas (Especificacao Tecnica + alinhamento de PMO), suportando controle ágil de sprints e simulação de protótipo de tela.
 
 ---
 
@@ -58,7 +58,7 @@ Esta pasta contém as views e os componentes reativos de controle visual e lógi
 * **[src/components/AssistedOperationPanel.jsx](./src/components/AssistedOperationPanel.jsx)**: Painel de Homologação HML, Operação Assistida e Fechamento.
   * **O que faz:** Permite o controle de datas de homologação (HML) e pós Go-Live (Operação Assistida). Contém uma planilha dinâmica baseada em CSS Grid (idêntica ao histórico de revisões) para registro de bugs filtrados por ambiente (HML vs. PRD). Apresenta métricas automáticas de assertividade de prazo (desvio em dias) e de esforço (PERT vs. real executado), além de consolidar as lições aprendidas.
   * **Guia de Manutenção:** Para adicionar novas colunas de metadados de bugs (ex: responsável pela correção), altere a grid de cabeçalho e de linha neste componente.
-* **[src/components/Header.jsx](./src/components/Header.jsx)**: Barra de navegação e menu superior. Permite trocar de projeto ativo e gerenciar as abas de trabalho (`Dashboard`, `Especificar Requisitos`, `Plano de Engenharia`, `Operação Assistida & HML`), além de conter o modal de configurações da chave API do Gemini.
+* **[src/components/Header.jsx](./src/components/Header.jsx)**: Barra de navegação e menu superior. Permite trocar de projeto ativo e gerenciar as abas de trabalho (`Dashboard`, `Especificar Requisitos`, `Especificacao Tecnica`, `Operação Assistida & HML`), além de conter o modal de configurações da chave API do Gemini.
 * **[src/components/Toast.jsx](./src/components/Toast.jsx)**: Sistema leve e reativo de alertas/notificações no canto inferior do app.
 
 #### 🗂️ Arquivos Desativados / Seguros para Exclusão:

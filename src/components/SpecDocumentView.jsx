@@ -545,7 +545,7 @@ ${tasks.map(t => {
             <FileText className="w-4 h-4 text-amber-500" />
             Especificação Técnica Gerada
           </h3>
-          <p className="text-xs text-slate-550 mt-0.5">Plano de engenharia pronto para impressão ou importação no Azure DevOps.</p>
+          <p className="text-xs text-slate-550 mt-0.5">Especificacao Tecnica pronto para impressão ou importação no Azure DevOps.</p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">

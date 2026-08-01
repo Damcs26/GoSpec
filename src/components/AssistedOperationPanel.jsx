@@ -23,6 +23,7 @@ const convertBugsToSheetData = (bugs, env) => {
   
   const headers = [
     "Tela / Componente",
+    "Tipo (Bug/Melhoria)",
     "Relator",
     "Título do Bug",
     "Descrição da Falha",
@@ -55,6 +56,7 @@ const convertBugsToSheetData = (bugs, env) => {
     const row = rowIndex + 1
     const fields = [
       bug.screen || '',
+      bug.type || 'Bug',
       bug.reporter || '',
       bug.title || '',
       bug.description || '',
@@ -87,13 +89,14 @@ const convertBugsToSheetData = (bugs, env) => {
     config: {
       columnlen: {
         0: 150, // Tela
-        1: 120, // Relator
-        2: 180, // Título
-        3: 250, // Descrição
-        4: 110, // Severidade
-        5: 120, // Status
-        6: 80,  // Pub?
-        7: 200  // Observações
+        1: 120, // Tipo
+        2: 120, // Relator
+        3: 180, // Título
+        4: 250, // Descrição
+        5: 110, // Severidade
+        6: 120, // Status
+        7: 80,  // Pub?
+        8: 200  // Observações
       }
     }
   }
@@ -127,13 +130,14 @@ const convertSheetDataToBugs = (sheetData, env, originalBugs = []) => {
     }
 
     const screen = getVal(0)
-    const reporter = getVal(1)
-    const title = getVal(2)
-    const description = getVal(3)
-    const severity = getVal(4) || '!'
-    const status = getVal(5) || 'Não Iniciado'
-    const published = getVal(6) || 'NÃO'
-    const observation = getVal(7)
+    const type = getVal(1) || 'Bug'
+    const reporter = getVal(2)
+    const title = getVal(3)
+    const description = getVal(4)
+    const severity = getVal(5) || '!'
+    const status = getVal(6) || 'Não Iniciado'
+    const published = getVal(7) || 'NÃO'
+    const observation = getVal(8)
 
     // Skip empty rows
     if (!screen && !reporter && !title && !description) {
@@ -148,6 +152,7 @@ const convertSheetDataToBugs = (sheetData, env, originalBugs = []) => {
       id: bugId,
       environment: env.toUpperCase(),
       screen,
+      type,
       reporter,
       title,
       description,

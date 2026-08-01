@@ -125,7 +125,7 @@ export function Header({
   const tabs = [
     { id: 'dashboard', label: 'Dashboard & Sprints', icon: <Layers className="w-3.5 h-3.5" /> },
     { id: 'wizard', label: 'Especificar Requisitos', icon: <ShieldAlert className="w-3.5 h-3.5" /> },
-    { id: 'document', label: 'Plano de Engenharia (Documento)', icon: <FileText className="w-3.5 h-3.5" /> },
+    { id: 'document', label: 'Especificacao Tecnica (Documento)', icon: <FileText className="w-3.5 h-3.5" /> },
     { id: 'management', label: 'Custos & Viabilidade', icon: <TrendingUp className="w-3.5 h-3.5" /> },
     { id: 'assisted', label: 'Operação Assistida & HML', icon: <Activity className="w-3.5 h-3.5" /> }
   ]
@@ -169,21 +169,6 @@ export function Header({
 
         {/* Navigation control options */}
         <div className="flex flex-wrap items-center gap-3 self-stretch lg:self-auto w-full lg:w-auto">
-          {/* Project switcher dropdown */}
-          {projects.length > 0 && (
-            <select
-              value={activeProjectId || ''}
-              onChange={(e) => onSelectProject(e.target.value || null)}
-              className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 font-bold focus:outline-none focus:border-amber-500 h-10 w-full sm:w-auto"
-            >
-              <option value="">📁 Visão Geral Consolidada</option>
-              {projects.map(p => (
-                <option key={p.id} value={p.id}>
-                  📄 {p.title}
-                </option>
-              ))}
-            </select>
-          )}
 
           {/* Project-specific tab selection */}
           {activeProjectId && (
