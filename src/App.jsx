@@ -9,6 +9,16 @@ import { AssistedOperationPanel } from './components/AssistedOperationPanel'
 import { ManagementPanel } from './components/ManagementPanel'
 import { Toast } from './components/Toast'
 
+// Helper function to format dates to Brazilian style
+const formatDateToBR = (dateStr) => {
+  if (!dateStr) return 'A definir'
+  const parts = dateStr.split('-')
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`
+  }
+  return dateStr
+}
+
 export default function App() {
   // Criando os estados principais do App usando o hook useState que aprendi em aula!
   const [projects, setProjects] = useState([])
@@ -148,18 +158,13 @@ export default function App() {
                   Responsável Técnico: <b className="text-white">{activeProject.revisions?.[activeProject.revisions.length - 1]?.author || 'Não especificado'}</b>
                 </span>
                 
-                <div className="flex items-center gap-2">
-                  <span className="text-slate-400 font-mono">Desenvolvedores Alocados:</span>
-                  <select
-                    value={activeProject.allocatedDevs || 3}
-                    onChange={(e) => handleSaveProject({ ...activeProject, allocatedDevs: parseInt(e.target.value) })}
-                    className="bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-amber-500 font-bold cursor-pointer"
-                  >
-                    <option value={1}>1 Dev (50h/sprint)</option>
-                    <option value={2}>2 Devs (100h/sprint)</option>
-                    <option value={3}>3 Devs (150h/sprint)</option>
-                  </select>
-                </div>
+                <span className="text-slate-400 font-mono">
+                  Fim Testes HML: <b className="text-purple-400">{formatDateToBR(activeProject.hmlSimulationDate)}</b>
+                </span>
+
+                <span className="text-slate-400 font-mono">
+                  Data Go-Live: <b className="text-amber-400">{formatDateToBR(activeProject.goLiveDate)}</b>
+                </span>
               </div>
               
               <button

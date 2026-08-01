@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   Calendar,
   Activity,
@@ -13,6 +13,153 @@ import {
   FileText,
   Sparkles
 } from 'lucide-react'
+import { Workbook } from '@fortune-sheet/react'
+import '@fortune-sheet/react/dist/index.css'
+import * as XLSX from 'xlsx'
+
+// Helper function to convert bugs to FortuneSheet structure
+const convertBugsToSheetData = (bugs, env) => {
+  const envBugs = bugs.filter(b => b.environment === env.toUpperCase())
+  
+  const headers = [
+    "Tela / Componente",
+    "Relator",
+    "Título do Bug",
+    "Descrição da Falha",
+    "Farol (Severidade)",
+    "Status",
+    "Pub?",
+    "Observações"
+  ]
+
+  const celldata = []
+
+  // Add headers to row 0
+  headers.forEach((h, colIndex) => {
+    celldata.push({
+      r: 0,
+      c: colIndex,
+      v: {
+        v: h,
+        m: h,
+        bl: 1, // bold
+        ht: 1, // center
+        bg: '#1e293b', // slate-800
+        fc: '#f8fafc', // slate-50
+      }
+    })
+  })
+
+  // Add bugs to rows 1 to N
+  envBugs.forEach((bug, rowIndex) => {
+    const row = rowIndex + 1
+    const fields = [
+      bug.screen || '',
+      bug.reporter || '',
+      bug.title || '',
+      bug.description || '',
+      bug.severity || '!',
+      bug.status || 'Não Iniciado',
+      bug.published || 'NÃO',
+      bug.observation || ''
+    ]
+
+    fields.forEach((val, colIndex) => {
+      celldata.push({
+        r: row,
+        c: colIndex,
+        v: {
+          v: val,
+          m: String(val)
+        }
+      })
+    })
+  })
+
+  const sheet = {
+    name: env === 'hml' ? '🧪 Testes HML' : '🚀 Op. Assistida PRD',
+    id: env,
+    status: 1,
+    order: 0,
+    row: Math.max(50, envBugs.length + 10),
+    column: Math.max(12, headers.length + 2),
+    celldata: celldata,
+    config: {
+      columnlen: {
+        0: 150, // Tela
+        1: 120, // Relator
+        2: 180, // Título
+        3: 250, // Descrição
+        4: 110, // Severidade
+        5: 120, // Status
+        6: 80,  // Pub?
+        7: 200  // Observações
+      }
+    }
+  }
+
+  return [sheet]
+}
+
+// Helper function to convert FortuneSheet data back to bugs
+const convertSheetDataToBugs = (sheetData, env, originalBugs = []) => {
+  if (!sheetData || sheetData.length === 0) return []
+  
+  const sheet = sheetData.find(s => s.id === env) || sheetData[0]
+  if (!sheet || !sheet.data) return []
+
+  const parsedBugs = []
+  const data = sheet.data // 2D array: data[r][c]
+  const envOriginalBugs = originalBugs ? originalBugs.filter(b => b.environment === env.toUpperCase()) : []
+
+  // Start from row 1 (row 0 is headers)
+  for (let r = 1; r < data.length; r++) {
+    const row = data[r]
+    if (!row) continue
+
+    const getVal = (colIndex) => {
+      const cell = row[colIndex]
+      if (!cell) return ''
+      if (typeof cell === 'object') {
+        return cell.v !== undefined ? String(cell.v).trim() : ''
+      }
+      return String(cell).trim()
+    }
+
+    const screen = getVal(0)
+    const reporter = getVal(1)
+    const title = getVal(2)
+    const description = getVal(3)
+    const severity = getVal(4) || '!'
+    const status = getVal(5) || 'Não Iniciado'
+    const published = getVal(6) || 'NÃO'
+    const observation = getVal(7)
+
+    // Skip empty rows
+    if (!screen && !reporter && !title && !description) {
+      continue
+    }
+
+    // Try to reuse original bug ID at the same index
+    const originalBug = envOriginalBugs[r - 1]
+    const bugId = originalBug?.id || ('bug_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5) + '_' + r)
+
+    parsedBugs.push({
+      id: bugId,
+      environment: env.toUpperCase(),
+      screen,
+      reporter,
+      title,
+      description,
+      severity,
+      status,
+      published,
+      observation
+    })
+  }
+
+  return parsedBugs
+}
 
 //Formatação de Data Brasil
 const formatDateToBR = (dateStr) => {
@@ -29,6 +176,11 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
 
   // Local state for bugs list
   const [bugs, setBugs] = useState([])
+
+  // FortuneSheet state and refs
+  const workbookRef = useRef(null)
+  const sheetDataRef = useRef([])
+  const [sheetData, setSheetData] = useState([])
 
   // Local state for dates and inputs
   const [dates, setDates] = useState({
@@ -57,7 +209,8 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
   // Sync state with project data when it loads/changes
   useEffect(() => {
     if (project) {
-      setBugs(project.bugs || [])
+      const pBugs = project.bugs || []
+      setBugs(pBugs)
       setDates({
         goLiveDate: project.goLiveDate || '',
         hmlPublishDate: project.hmlPublishDate || '',
@@ -78,8 +231,13 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
         roiErrorRateBefore: project.roiErrorRateBefore !== undefined ? parseFloat(project.roiErrorRateBefore) : 10,
         roiErrorRateAfter: project.roiErrorRateAfter !== undefined ? parseFloat(project.roiErrorRateAfter) : 1
       })
+
+      // Load sheet data
+      const initialSheetData = convertBugsToSheetData(pBugs, activeMode)
+      setSheetData(initialSheetData)
+      sheetDataRef.current = initialSheetData
     }
-  }, [project])
+  }, [project, activeMode])
 
   // Recalculate assistedEnd when assistedStart or assistedDuration changes
   const handleDateChange = (field, value) => {
@@ -100,13 +258,21 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
     })
   }
 
+  const handleSheetChange = (newData) => {
+    sheetDataRef.current = newData
+  }
+
   // Save Cronograma and Lessons Learned
   const handleSaveCronograma = () => {
+    const parsedBugs = convertSheetDataToBugs(sheetDataRef.current, activeMode, project.bugs)
+    const otherBugs = bugs.filter(b => b.environment !== activeMode.toUpperCase())
+    const updatedBugs = [...otherBugs, ...parsedBugs]
+
     const updatedProject = {
       ...project,
       ...dates,
       ...roiParams,
-      bugs // ensure bugs list is up to date
+      bugs: updatedBugs
     }
     onSaveProject(updatedProject)
   }
@@ -121,51 +287,31 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
 
   const handleSaveRoiParams = (updatedParams) => {
     const params = updatedParams || roiParams
+    const parsedBugs = convertSheetDataToBugs(sheetDataRef.current, activeMode, project.bugs)
+    const otherBugs = bugs.filter(b => b.environment !== activeMode.toUpperCase())
+    const updatedBugs = [...otherBugs, ...parsedBugs]
+
     const updatedProject = {
       ...project,
       ...dates,
       ...params,
-      bugs
+      bugs: updatedBugs
     }
     onSaveProject(updatedProject, true)
   }
 
-  // Bug Actions
-  const handleAddBug = () => {
-    const newBug = {
-      id: 'bug_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-      environment: activeMode.toUpperCase(),
-      screen: '',
-      reporter: '',
-      title: '',
-      description: '',
-      severity: '!',
-      status: 'Não Iniciado',
-      published: 'NÃO',
-      observation: ''
-    }
-    setBugs(prev => [...prev, newBug])
-  }
 
-  const handleUpdateBugField = (id, field, value) => {
-    setBugs(prev => prev.map(bug => {
-      if (bug.id === id) {
-        return { ...bug, [field]: value }
-      }
-      return bug
-    }))
-  }
-
-  const handleRemoveBug = (id) => {
-    setBugs(prev => prev.filter(bug => bug.id !== id))
-  }
 
   const handleSaveBugs = () => {
+    const parsedBugs = convertSheetDataToBugs(sheetDataRef.current, activeMode, project.bugs)
+    const otherBugs = bugs.filter(b => b.environment !== activeMode.toUpperCase())
+    const updatedBugs = [...otherBugs, ...parsedBugs]
+
     const updatedProject = {
       ...project,
       ...dates,
       ...roiParams,
-      bugs
+      bugs: updatedBugs
     }
     onSaveProject(updatedProject)
   }
@@ -232,63 +378,94 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
         observation: 'Criado índice na tabela de transações. Tempo reduzido para 300ms.'
       }
     ]
-    //Datas de homolgação e go live
+
     setDates(mockDates)
     setRoiParams(mockRoiParams)
-    setBugs(prev => {
-      const nonMockBugs = prev.filter(b => !b.id.startsWith('bug_mock_'))
-      return [...nonMockBugs, ...mockBugs]
-    })
+
+    // Merge mock bugs
+    const otherBugs = bugs.filter(b => b.environment !== activeMode.toUpperCase() && !b.id.startsWith('bug_mock_'))
+    const mockEnvBugs = mockBugs.filter(b => b.environment === activeMode.toUpperCase())
+    const newBugsList = [...otherBugs, ...mockEnvBugs]
+    setBugs(newBugsList)
+
+    // Reconvert and update the sheet data
+    const initialData = convertBugsToSheetData(newBugsList, activeMode)
+    setSheetData(initialData)
+    sheetDataRef.current = initialData
 
     const updatedProject = {
       ...project,
       ...mockDates,
       ...mockRoiParams,
-      bugs: [
-        ...(project.bugs || []).filter(b => !b.id.startsWith('bug_mock_')),
-        ...mockBugs
-      ]
+      bugs: newBugsList
     }
     onSaveProject(updatedProject)
   }
 
-  //Exportador Excel
-  const handleExportBugsToCSV = () => {
-    if (!filteredBugs || filteredBugs.length === 0) {
-      alert('Nenhum bug cadastrado neste ambiente para exportar.')
-      return
+  //Exportador Excel (.xlsx)
+  const handleExportBugsToExcel = () => {
+    let hmlBugs = []
+    if (activeMode === 'hml') {
+      hmlBugs = convertSheetDataToBugs(sheetDataRef.current, 'hml', project.bugs)
+    } else {
+      hmlBugs = (project.bugs || []).filter(b => b.environment === 'HML')
     }
 
-    const headers = ['Tela', 'Relator', 'Titulo', 'Descricao', 'Severidade', 'Status', 'Publicado', 'Observacoes']
-    const rows = filteredBugs.map(bug => [
-      bug.screen || '',
-      bug.reporter || '',
-      bug.title || '',
-      bug.description || '',
-      bug.severity || '!',
-      bug.status || 'Não Iniciado',
-      bug.published || 'NÃO',
-      bug.observation || ''
-    ])
+    let prdBugs = []
+    if (activeMode === 'prd') {
+      prdBugs = convertSheetDataToBugs(sheetDataRef.current, 'prd', project.bugs)
+    } else {
+      prdBugs = (project.bugs || []).filter(b => b.environment === 'PRD')
+    }
 
-    const csvContent = [
-      headers.join(','),
-      ...rows.map(row =>
-        row.map(val => {
-          const escaped = val.toString().replace(/"/g, '""')
-          return `"${escaped}"`
-        }).join(',')
-      )
-    ].join('\n')
+    const formatBugsForExcel = (bugsList) => {
+      return bugsList.map(bug => ({
+        "Tela / Componente": bug.screen || '',
+        "Relator": bug.reporter || '',
+        "Título do Bug": bug.title || '',
+        "Descrição da Falha": bug.description || '',
+        "Farol (Severidade)": bug.severity || '!',
+        "Status": bug.status || 'Não Iniciado',
+        "Publicado?": bug.published || 'NÃO',
+        "Observações": bug.observation || ''
+      }))
+    }
 
-    const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvContent], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.setAttribute('href', url)
-    link.setAttribute('download', `${project.title.replace(/\s+/g, '_')}_bugs_${activeMode.toUpperCase()}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    const formattedHml = formatBugsForExcel(hmlBugs)
+    const formattedPrd = formatBugsForExcel(prdBugs)
+
+    const wb = XLSX.utils.book_new()
+    
+    // Add HML Sheet
+    const wsHml = XLSX.utils.json_to_sheet(formattedHml)
+    wsHml['!cols'] = [
+      { wch: 20 },
+      { wch: 15 },
+      { wch: 25 },
+      { wch: 35 },
+      { wch: 18 },
+      { wch: 15 },
+      { wch: 10 },
+      { wch: 30 }
+    ]
+    XLSX.utils.book_append_sheet(wb, wsHml, "🧪 Testes HML")
+
+    // Add PRD Sheet
+    const wsPrd = XLSX.utils.json_to_sheet(formattedPrd)
+    wsPrd['!cols'] = [
+      { wch: 20 },
+      { wch: 15 },
+      { wch: 25 },
+      { wch: 35 },
+      { wch: 18 },
+      { wch: 15 },
+      { wch: 10 },
+      { wch: 30 }
+    ]
+    XLSX.utils.book_append_sheet(wb, wsPrd, "🚀 Op. Assistida PRD")
+
+    const filename = `${project.title.replace(/\s+/g, '_')}_controle_bugs.xlsx`
+    XLSX.writeFile(wb, filename)
   }
 
   // Calculations for Metrics
@@ -342,15 +519,11 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
   const roiPercent = devCost > 0 ? Math.round(((annualGains - devCost) / devCost) * 100) : 0
   const paybackMonths = monthlyGains > 0 ? (devCost / monthlyGains).toFixed(1) : 'N/A'
 
-  // Filter bugs by selected environment (HML or PRD)
-  const filteredBugs = bugs.filter(bug => {
-    if (activeMode === 'hml') return bug.environment === 'HML'
-    if (activeMode === 'prd') return bug.environment === 'PRD'
-    return false
-  })
-
+  // Filter and parse current bugs from sheet ref to get counts
+  const currentBugsForCount = convertSheetDataToBugs(sheetDataRef.current, activeMode, project.bugs)
+  
   // Count active bugs in filtered list
-  const activeBugsCount = filteredBugs.filter(b => b.status !== 'Concluído').length
+  const activeBugsCount = currentBugsForCount.filter(b => b.status !== 'Concluído').length
 
   return (
     <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 flex flex-col justify-start flex-1 min-h-[550px] text-left space-y-6">
@@ -529,19 +702,13 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
 
                 <div className="flex gap-2">
                   <button
-                    onClick={handleExportBugsToCSV}
+                    onClick={handleExportBugsToExcel}
                     className="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 transition-all active:scale-95 shadow-md shadow-emerald-600/10"
                   >
-                    📥 Exportar Excel (CSV)
+                    📥 Exportar Excel (.xlsx)
                   </button>
 
-                  <button
-                    onClick={handleAddBug}
-                    className="bg-slate-955 border border-slate-800 hover:border-slate-700 text-white px-3 py-1.5 rounded-xl text-[10px] font-bold flex items-center gap-1 transition-all active:scale-95"
-                  >
-                    <Plus className="w-3.5 h-3.5 stroke-[3px]" />
-                    Adicionar Bug
-                  </button>
+
 
                   <button
                     onClick={handleSaveBugs}
@@ -554,140 +721,22 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
               </div>
 
               {/* Spreadsheet area styled EXACTLY like revision history in ProjectWizard */}
-              <div className="border border-slate-850 bg-slate-900/30 rounded-xl overflow-hidden min-h-[200px]">
-                {/* Header Row */}
-                <div className="grid grid-cols-12 bg-slate-900/80 px-4 py-2.5 text-slate-400 font-bold border-b border-slate-850 text-[10px] uppercase font-mono text-left">
-                  <span className="col-span-2">Tela / Componente</span>
-                  <span className="col-span-2">Relator</span>
-                  <span className="col-span-2">Título do Bug</span>
-                  <span className="col-span-2">Descrição da Falha</span>
-                  <span className="col-span-1 text-center">Farol</span>
-                  <span className="col-span-1">Status</span>
-                  <span className="col-span-1 text-center">Pub?</span>
-                  <span className="col-span-1">Observações</span>
-                </div>
-
-                {/* Body Rows */}
-                <div className="divide-y divide-slate-850">
-                  {filteredBugs.length === 0 ? (
-                    <p className="text-slate-500 text-center py-16 text-xs font-medium bg-slate-950/20">
-                      Nenhum bug cadastrado neste ambiente até o momento.
-                    </p>
-                  ) : (
-                    filteredBugs.map((bug) => (
-                      <div key={bug.id} className="grid grid-cols-12 px-4 py-2 items-center hover:bg-slate-900/20 text-slate-300 gap-3 text-left">
-                        {/* Tela */}
-                        <div className="col-span-2">
-                          <input
-                            type="text"
-                            value={bug.screen}
-                            onChange={(e) => handleUpdateBugField(bug.id, 'screen', e.target.value)}
-                            placeholder="Ex: Login"
-                            className="w-full bg-transparent border-0 focus:ring-1 focus:ring-amber-500/30 focus:bg-slate-900/60 rounded px-2 py-1 text-white text-xs focus:outline-none transition-all placeholder-slate-700"
-                          />
-                        </div>
-
-                        {/* Quem Identificou */}
-                        <div className="col-span-2">
-                          <input
-                            type="text"
-                            value={bug.reporter}
-                            onChange={(e) => handleUpdateBugField(bug.id, 'reporter', e.target.value)}
-                            placeholder="Ex: Carlos M."
-                            className="w-full bg-transparent border-0 focus:ring-1 focus:ring-amber-500/30 focus:bg-slate-900/60 rounded px-2 py-1 text-slate-400 text-xs focus:outline-none transition-all placeholder-slate-700"
-                          />
-                        </div>
-
-                        {/* Título */}
-                        <div className="col-span-2">
-                          <input
-                            type="text"
-                            value={bug.title}
-                            onChange={(e) => handleUpdateBugField(bug.id, 'title', e.target.value)}
-                            placeholder="Ex: Erro no cálculo"
-                            className="w-full bg-transparent border-0 focus:ring-1 focus:ring-amber-500/30 focus:bg-slate-900/60 rounded px-2 py-1 text-white font-medium text-xs focus:outline-none transition-all placeholder-slate-700"
-                          />
-                        </div>
-
-                        {/* Descrição */}
-                        <div className="col-span-2">
-                          <textarea
-                            value={bug.description}
-                            onChange={(e) => handleUpdateBugField(bug.id, 'description', e.target.value)}
-                            placeholder="Descrição da falha..."
-                            rows={1}
-                            className="w-full bg-transparent border-0 focus:ring-1 focus:ring-amber-500/30 focus:bg-slate-900/60 rounded px-2 py-1 text-slate-350 text-xs focus:outline-none transition-all resize-y h-7 min-h-[28px] leading-normal placeholder-slate-700"
-                          />
-                        </div>
-
-                        {/* Farol */}
-                        <div className="col-span-1 text-center">
-                          <select
-                            value={bug.severity}
-                            onChange={(e) => handleUpdateBugField(bug.id, 'severity', e.target.value)}
-                            className="bg-slate-900/60 border border-slate-850 rounded px-1.5 py-0.5 text-white font-bold cursor-pointer text-center text-xs focus:outline-none focus:border-amber-500"
-                          >
-                            <option value="!">! (Baixa)</option>
-                            <option value="!!">!! (Média)</option>
-                            <option value="!!!">!!! (Crítica)</option>
-                          </select>
-                        </div>
-
-                        {/* Status */}
-                        <div className="col-span-1">
-                          <select
-                            value={bug.status}
-                            onChange={(e) => handleUpdateBugField(bug.id, 'status', e.target.value)}
-                            className={`w-full bg-slate-900/60 border border-slate-850 rounded px-1.5 py-0.5 font-bold cursor-pointer text-xs focus:outline-none focus:border-amber-500 ${bug.status === 'Concluído'
-                                ? 'text-emerald-400'
-                                : bug.status === 'Em Validação'
-                                  ? 'text-purple-400'
-                                  : bug.status === 'Em Andamento'
-                                    ? 'text-blue-400'
-                                    : 'text-slate-400'
-                              }`}
-                          >
-                            <option value="Não Iniciado">Não Iniciado</option>
-                            <option value="Em Andamento">Em Andamento</option>
-                            <option value="Em Validação">Em Validação</option>
-                            <option value="Concluído">Concluído</option>
-                          </select>
-                        </div>
-
-                        {/* Pub? */}
-                        <div className="col-span-1 text-center">
-                          <select
-                            value={bug.published}
-                            onChange={(e) => handleUpdateBugField(bug.id, 'published', e.target.value)}
-                            className={`bg-slate-900/60 border border-slate-850 rounded px-1.5 py-0.5 font-bold text-center cursor-pointer text-xs focus:outline-none focus:border-amber-500 ${bug.published === 'SIM' ? 'text-emerald-400' : 'text-rose-400'
-                              }`}
-                          >
-                            <option value="NÃO">NÃO</option>
-                            <option value="SIM">SIM</option>
-                          </select>
-                        </div>
-
-                        {/* Observações & Delete */}
-                        <div className="col-span-1 flex items-center justify-between gap-1">
-                          <input
-                            type="text"
-                            value={bug.observation || ''}
-                            onChange={(e) => handleUpdateBugField(bug.id, 'observation', e.target.value)}
-                            placeholder="Notas..."
-                            className="w-full bg-transparent border-0 focus:ring-1 focus:ring-amber-500/30 focus:bg-slate-900/60 rounded px-2 py-1 text-slate-450 text-xs focus:outline-none transition-all placeholder-slate-700"
-                          />
-                          <button
-                            onClick={() => handleRemoveBug(bug.id)}
-                            className="text-slate-500 hover:text-rose-500 transition-colors p-1"
-                            title="Remover Bug"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
+              <div style={{ height: '480px', width: '100%' }} className="border border-slate-850 bg-white rounded-xl overflow-hidden relative text-slate-800">
+                {sheetData && sheetData.length > 0 ? (
+                  <Workbook
+                    ref={workbookRef}
+                    data={sheetData}
+                    onChange={handleSheetChange}
+                    showSheetTabs={false}
+                    showToolbar={true}
+                    showFormulaBar={true}
+                    lang="en"
+                  />
+                ) : (
+                  <div className="text-slate-500 text-center py-16 text-xs font-medium bg-slate-950/20">
+                    Carregando planilha...
+                  </div>
+                )}
               </div>
             </div>
           )}
