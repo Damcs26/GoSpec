@@ -132,7 +132,7 @@ export function ManagementPanel({ project, onSaveProject }) {
 
   // Financial calculations
   const hourVal = parseFloat(project.hourValue) || 120
-  const devCost = (parseFloat(dates.actualHoursSpent) || totalPlannedHours) * hourVal
+  const devCost = totalPlannedHours * hourVal
 
   // AS IS Costs
   const costTimeBefore = (parseFloat(roiParams.roiHoursSpentBefore || 0) * parseFloat(roiParams.roiOperatorHourRate || 0))
@@ -325,6 +325,32 @@ export function ManagementPanel({ project, onSaveProject }) {
                   {roiPercent >= 0 ? `+${roiPercent}` : roiPercent}%
                 </span>
               </div>
+            </div>
+
+            {/* Explicação pedagógica do ROI com variáveis reais */}
+            <div className="p-3 bg-slate-900/60 border border-slate-850 rounded-xl text-[10px] text-slate-400 leading-normal space-y-2">
+              <span className="font-bold text-slate-200 flex items-center gap-1.5">
+                📊 Como o ROI do projeto é calculado?
+              </span>
+              <div className="space-y-1 font-mono text-[9px] text-slate-400">
+                <div className="flex justify-between">
+                  <span>1. Economia Anual:</span>
+                  <span className="text-slate-350">R$ {annualGains.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>2. Retorno Líquido:</span>
+                  <span className="text-slate-350">R$ {(annualGains - devCost).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                </div>
+                <div className="flex justify-between border-t border-slate-800/80 pt-1 mt-1 font-bold">
+                  <span>3. ROI Final:</span>
+                  <span className={roiPercent >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                    {roiPercent >= 0 ? `+${roiPercent}` : roiPercent}%
+                  </span>
+                </div>
+              </div>
+              <p className="text-[9px] text-slate-500 leading-normal border-t border-slate-800/50 pt-1.5">
+                Fórmula: <code className="text-amber-400 font-bold bg-slate-950 px-1 py-0.2 rounded font-mono">((Ganho Anual - Investimento) ÷ Investimento) × 100</code>. Mede o retorno proporcional gerado pelo projeto frente ao seu custo de desenvolvimento no primeiro ano.
+              </p>
             </div>
 
             <div className="p-3 bg-indigo-500/5 border border-indigo-500/10 rounded-lg text-[10px] text-slate-400 leading-normal">

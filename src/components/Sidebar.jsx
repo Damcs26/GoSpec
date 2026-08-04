@@ -6,6 +6,7 @@ export function Sidebar({ projects = [], activeProjectId, onSelectProject }) {
 
   // Grouping projects by lifecycle dates
   const emPlanejamento = projects.filter(p => {
+    if (p.status === 'encerrado') return false
     if (!p.planningStartDate) return true
     const planStarted = p.planningStartDate <= today
     const devStarted = p.devStartDate && p.devStartDate <= today
@@ -13,12 +14,14 @@ export function Sidebar({ projects = [], activeProjectId, onSelectProject }) {
   })
 
   const emDesenvolvimento = projects.filter(p => {
+    if (p.status === 'encerrado') return false
     const devStarted = p.devStartDate && p.devStartDate <= today
     const ended = p.assistedEnd && p.assistedEnd <= today
     return devStarted && !ended
   })
 
   const encerrados = projects.filter(p => {
+    if (p.status === 'encerrado') return true
     const ended = p.assistedEnd && p.assistedEnd <= today
     return ended
   })

@@ -69,8 +69,15 @@ ${project.currentScenarioUser || 'Não preenchido'}
 ### 4.2 Cenário Atual (AS IS) - Entendimento de Engenharia
 ${project.currentScenarioDevs || 'Não preenchido'}
 
+${project.asIsDiagram ? `#### Fluxograma AS IS Anexado
+![Fluxograma AS IS](${project.asIsDiagram})
+` : ''}
 ### 4.3 Cenário Futuro Proposto (TO BE)
 ${project.toBeScenario || 'Não preenchido'}
+
+${project.toBeDiagram ? `#### Fluxograma TO BE Anexado
+![Fluxograma TO BE](${project.toBeDiagram})
+` : ''}
 
 ---
 
@@ -327,8 +334,22 @@ ${tasks.map(t => {
   <h3>4.2 Cenário Atual (AS IS) - Entendimento de Engenharia</h3>
   <div class="card" style="white-space: pre-wrap;">${project.currentScenarioDevs || 'Não preenchido'}</div>
   
+  ${project.asIsDiagram ? `
+    <h3>4.2.1 Fluxograma do Processo Atual (AS IS)</h3>
+    <div class="card" style="text-align: center; background-color: #0f172a; padding: 16px;">
+      <img src="${project.asIsDiagram}" alt="Fluxograma AS IS" style="max-width: 100%; max-height: 450px; border-radius: 8px; border: 1px solid #334155;" />
+    </div>
+  ` : ''}
+
   <h3>4.3 Cenário Futuro Proposto (TO BE)</h3>
   <div class="card" style="white-space: pre-wrap;">${project.toBeScenario || 'Não preenchido'}</div>
+
+  ${project.toBeDiagram ? `
+    <h3>4.3.1 Fluxograma da Solução Futura (TO BE)</h3>
+    <div class="card" style="text-align: center; background-color: #0f172a; padding: 16px;">
+      <img src="${project.toBeDiagram}" alt="Fluxograma TO BE" style="max-width: 100%; max-height: 450px; border-radius: 8px; border: 1px solid #334155;" />
+    </div>
+  ` : ''}
 
   <h2>5. Regras de Negócio</h2>
   <div class="card" style="white-space: pre-wrap;">${project.businessRules || 'Não preenchido'}</div>
@@ -358,7 +379,6 @@ ${tasks.map(t => {
   <table>
     <thead>
       <tr>
-        <th>ID</th>
         <th>Categoria</th>
         <th>Atividade</th>
         <th>Sprint</th>
@@ -377,7 +397,6 @@ ${tasks.map(t => {
       const pess = t.pessimisticHours !== undefined ? t.pessimisticHours : t.hours;
       return `
           <tr>
-            <td><strong>${t.id}</strong></td>
             <td><span class="badge badge-info">${t.category.toUpperCase()}</span></td>
             <td>${t.title}</td>
             <td>Sprint ${t.sprint}</td>
@@ -389,7 +408,7 @@ ${tasks.map(t => {
             <td><span class="badge ${t.completed ? 'badge-success' : 'badge-pending'}">${t.completed ? 'CONCLUÍDA' : 'PENDENTE'}</span></td>
           </tr>
         `;
-    }).join('') || '<tr><td colspan="10">Nenhuma atividade cadastrada.</td></tr>'}
+    }).join('') || '<tr><td colspan="9">Nenhuma atividade cadastrada.</td></tr>'}
     </tbody>
   </table>
 
@@ -822,7 +841,7 @@ ${tasks.map(t => {
           <table className="w-full text-[10px] text-left border-collapse border border-slate-850 bg-slate-950/20 rounded-lg overflow-hidden">
             <thead>
               <tr className="bg-slate-900/60 font-bold text-slate-400">
-                <th className="p-2 border border-slate-850">ID</th>
+                <th className="p-2 border border-slate-850 print:hidden">ID</th>
                 <th className="p-2 border border-slate-850">Frente</th>
                 <th className="p-2 border border-slate-850">Atividade / Tarefa</th>
                 <th className="p-2 border border-slate-850">Sprint</th>
@@ -845,7 +864,7 @@ ${tasks.map(t => {
 
                   return (
                     <tr key={t.id} className="text-slate-300 hover:bg-slate-900/10">
-                      <td className="p-2 border border-slate-850 font-mono text-[9px] text-slate-500">{t.id}</td>
+                      <td className="p-2 border border-slate-850 font-mono text-[9px] text-slate-500 print:hidden">{t.id}</td>
                       <td className="p-2 border border-slate-850 font-bold text-slate-400">
                         {t.category === 'architecture' ? 'ARQ/INFRA' : t.category === 'db' ? 'BANCO/DB' : t.category === 'frontend' ? 'FRONT-END' : 'BACK-END'}
                       </td>

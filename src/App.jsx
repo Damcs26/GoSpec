@@ -173,6 +173,7 @@ export default function App() {
                 onSelectProject={handleSelectProject}
                 onCreateProject={handleCreateProject}
                 onSaveAllProjects={handleSaveAllProjects}
+                onSaveProject={handleSaveProject}
               />
             ) : !activeProject ? (
               <div className="text-slate-500 text-center py-10 font-medium bg-slate-950 border border-slate-800 rounded-2xl p-6">

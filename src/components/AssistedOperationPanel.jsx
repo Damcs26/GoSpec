@@ -531,7 +531,7 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
   const activeBugsCount = currentBugsForCount.filter(b => b.status !== 'Concluído').length
 
   return (
-    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 flex flex-col justify-start flex-1 min-h-[550px] text-left space-y-6">
+    <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-left space-y-6 w-full">
 
       {/* Top Header with Mode Selection */}
       <div className="flex justify-between items-center border-b border-slate-900 pb-4 flex-wrap gap-4">
@@ -726,7 +726,7 @@ export function AssistedOperationPanel({ project, onSaveProject }) {
               </div>
 
               {/* Spreadsheet area styled EXACTLY like revision history in ProjectWizard */}
-              <div style={{ height: '480px', width: '100%' }} className="border border-slate-850 bg-white rounded-xl overflow-hidden relative text-slate-800">
+              <div style={{ height: '650px', width: '100%' }} className="border border-slate-850 bg-white rounded-xl overflow-hidden relative text-slate-800">
                 {sheetData && sheetData.length > 0 ? (
                   <Workbook
                     ref={workbookRef}

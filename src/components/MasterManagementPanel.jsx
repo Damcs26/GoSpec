@@ -216,7 +216,7 @@ const convertSheetDataToAllProjectsBugs = (sheetData, projects) => {
   }))
 }
 
-export function MasterManagementPanel({ projects = [], onSelectProject, onCreateProject, onSaveAllProjects }) {
+export function MasterManagementPanel({ projects = [], onSelectProject, onCreateProject, onSaveAllProjects, onSaveProject }) {
   const [activeTab, setActiveTab] = useState('overview') // 'overview' | 'bugs'
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all') // 'all' | 'planning' | 'dev' | 'ended'
@@ -270,6 +270,9 @@ export function MasterManagementPanel({ projects = [], onSelectProject, onCreate
 
   // Categorize status helper
   const getProjectStatusInfo = (p) => {
+    if (p.status === 'encerrado') {
+      return { key: 'ended', label: 'Encerrado', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' }
+    }
     const totalTasks = p.tasks?.length || 0
     const completedTasks = p.tasks?.filter(t => t.completed).length || 0
     const progress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0
@@ -588,10 +591,18 @@ export function MasterManagementPanel({ projects = [], onSelectProject, onCreate
                             <div className="font-bold text-white group-hover:text-amber-400 transition-colors">{p.title}</div>
                             <div className="text-slate-500 text-[10px] mt-0.5">{p.companyName} · {p.projectNumber}</div>
                           </td>
-                          <td className="py-4 px-3 text-center">
-                            <span className={`px-2 py-0.5 rounded text-[9px] font-extrabold uppercase border ${statusInfo.color}`}>
-                              {statusInfo.label}
-                            </span>
+                          <td className="py-4 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                            <select
+                              value={p.status === 'encerrado' ? 'encerrado' : 'auto'}
+                              onChange={(e) => {
+                                const updated = { ...p, status: e.target.value }
+                                onSaveProject(updated, true)
+                              }}
+                              className="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-[10px] text-slate-350 font-bold focus:outline-none focus:border-amber-500 cursor-pointer"
+                            >
+                              <option value="auto">⚡ {statusInfo.label} (Auto)</option>
+                              <option value="encerrado">🏁 Encerrado</option>
+                            </select>
                           </td>
                           <td className="py-4 px-3 text-center font-mono font-medium">{plannedHrs}h</td>
                           <td className="py-4 px-3 text-center font-mono font-medium text-slate-400">{actualHrs}h</td>
@@ -665,7 +676,7 @@ export function MasterManagementPanel({ projects = [], onSelectProject, onCreate
           )}
 
           {/* Master FortuneSheet editor card */}
-          <div className="bg-slate-955 border border-slate-800 rounded-2xl p-5 space-y-4 flex-1 flex flex-col min-h-[480px] shadow-lg">
+          <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-lg w-full">
             <div className="flex justify-between items-center border-b border-slate-900 pb-3 flex-wrap gap-2 shrink-0">
               <div>
                 <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
@@ -696,7 +707,7 @@ export function MasterManagementPanel({ projects = [], onSelectProject, onCreate
             </div>
 
             {/* Canvas Sheet container */}
-            <div style={{ height: '480px', width: '100%' }} className="border border-slate-850 bg-white rounded-xl overflow-hidden relative text-slate-800 flex-1">
+            <div style={{ height: '650px', width: '100%' }} className="border border-slate-850 bg-white rounded-xl overflow-hidden relative text-slate-800 flex-1">
               {sheetData && sheetData.length > 0 ? (
                 <Workbook
                   ref={workbookRef}
